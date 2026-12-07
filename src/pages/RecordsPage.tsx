@@ -3,6 +3,7 @@ import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
+import { FeedDurationChart } from '../components/FeedDurationChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface RecordsPageProps {
@@ -86,6 +87,10 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
           <span role="status"><Icon name="calendar" size={17} /><span><small>只顯示</small><strong>{activeDateLabel}</strong></span></span>
           <button type="button" onClick={() => onFilterChange({ ...filter, date: null })}>清除日期</button>
         </div>
+      )}
+
+      {(filter.type === 'all' || filter.type === 'feed') && (
+        <FeedDurationChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
       )}
 
       {grouped.length ? grouped.map(([date, items]) => (

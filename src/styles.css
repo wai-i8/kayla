@@ -454,6 +454,36 @@ button.side-brand {
 .active-date-filter small { color: var(--muted); font-size: 9px; }
 .active-date-filter strong { font-size: 12px; }
 .active-date-filter button { min-height: 40px; flex: 0 0 auto; padding: 0 12px; border: 1px solid rgba(64,101,88,.25); border-radius: 10px; background: rgba(255,255,255,.6); color: var(--sage-dark); font-size: 10px; font-weight: 700; }
+.feed-duration-card { margin: 0 0 26px; padding: clamp(14px, 3vw, 25px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
+.feed-duration-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.feed-duration-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.feed-duration-title h2 { margin: 0 0 3px; font-size: clamp(15px, 3.8vw, 20px); }
+.feed-duration-title p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.feed-duration-total { display: grid; flex: 0 0 auto; gap: 3px; color: var(--muted); text-align: right; font-size: 11px; }
+.feed-duration-total strong { color: var(--ink); font-size: clamp(20px, 4.6vw, 29px); font-variant-numeric: tabular-nums; line-height: 1; }
+.feed-duration-total small { font-size: 12px; }
+.feed-duration-periods { display: flex; flex-wrap: wrap; gap: 6px; }
+.feed-duration-periods button { min-height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 12px; font-weight: 700; }
+.feed-duration-periods button:hover { border-color: var(--sage); }
+.feed-duration-periods button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.feed-duration-dates { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.feed-duration-dates .field { flex: 0 1 160px; min-width: 0; }
+.feed-duration-dates input { width: 100%; min-width: 0; }
+.feed-duration-grouping { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0; }
+.feed-duration-grouping > span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.feed-duration-grouping .segmented { width: min(100%, 276px); }
+.feed-duration-plot { min-width: 0; border-radius: 8px; }
+.feed-duration-plot svg { display: block; width: 100%; cursor: crosshair; touch-action: pan-y pinch-zoom; }
+.feed-duration-plot text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; user-select: none; }
+.feed-duration-grid { stroke: var(--line); }
+.feed-duration-line { fill: none; stroke: var(--sage-dark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.feed-duration-dot { fill: var(--sage-dark); stroke: var(--card); }
+.feed-duration-crosshair { stroke: var(--sage-dark); stroke-dasharray: 3 4; }
+.feed-duration-marker { fill: var(--sage-dark); stroke: var(--card); stroke-width: 2; }
+.feed-duration-reading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; min-height: 42px; padding: 8px 12px; border-radius: 10px; background: var(--sage-soft); color: var(--sage-dark); font-size: 12px; }
+.feed-duration-reading strong { margin-right: 7px; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.feed-duration-reading small { font-size: 11px; }
+.feed-duration-empty { display: grid; min-height: 110px; align-content: center; margin: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; text-align: center; }
 .record-day { margin-bottom: 28px; }
 .day-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
 .day-heading h2 { margin: 0; font-size: 16px; }

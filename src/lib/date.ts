@@ -1,12 +1,19 @@
 const UK_TIME_ZONE = 'Europe/London';
+const ukTimeFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: UK_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+const ukDateInputFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: UK_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
 export function formatTime(timestamp: number) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: UK_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(timestamp);
+  return ukTimeFormatter.format(timestamp);
 }
 
 export function formatLongDate(timestamp: number) {
@@ -19,12 +26,7 @@ export function formatLongDate(timestamp: number) {
 }
 
 export function dateInputValue(timestamp = Date.now()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: UK_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(timestamp);
+  const parts = ukDateInputFormatter.formatToParts(timestamp);
   const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${value.year}-${value.month}-${value.day}`;
 }
