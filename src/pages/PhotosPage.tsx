@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/LanguageProvider';
+import type { Language, Translate } from '../i18n/locale';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { dateInputValue, formatLongDate, formatTime, inputsToTimestamp, startOfUkDay, timeInputValue } from '../lib/date';
 import type { BabyPhoto, NewPhotoInput } from '../types';
@@ -16,9 +18,9 @@ interface PhotosPageProps {
   onInitialFileConsumed?: () => void;
 }
 
-function photoAlt(photo: BabyPhoto) {
-  const when = `${formatLongDate(photo.capturedAt)} ${formatTime(photo.capturedAt)}`;
-  return photo.caption ? `${photo.caption}，${when}` : `Kayla 家庭相片，${when}`;
+function photoAlt(photo: BabyPhoto, language: Language, t: Translate) {
+  const when = `${formatLongDate(photo.capturedAt, language)} ${formatTime(photo.capturedAt)}`;
+  return photo.caption ? t('{0}，{1}', photo.caption, when) : t('Kayla 家庭相片，{0}', when);
 }
 
 function groupPhotos(photos: BabyPhoto[]) {
@@ -31,6 +33,7 @@ function groupPhotos(photos: BabyPhoto[]) {
 }
 
 export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, initialFile, onInitialFileConsumed }: PhotosPageProps) {
+  const { language, t } = useLanguage();
   const [addOpen, setAddOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -217,25 +220,25 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
   return (
     <div className="page photos-page">
       <header className="page-header photo-page-header">
-        <div><p className="eyebrow">PRIVATE FAMILY ALBUM</p><h1>Kayla 相簿</h1><p>相片同照顧紀錄分開，只限登入家庭成員查看。</p></div>
-        <button type="button" className="primary-button photo-add-button" onClick={() => setAddOpen(true)} data-testid="open-photo-editor"><Icon name="plus" size={18} />新增相片</button>
+        <div><p className="eyebrow">PRIVATE FAMILY ALBUM</p><h1>{t('Kayla 相簿')}</h1><p>{t('相片同照顧紀錄分開，只限登入家庭成員查看。')}</p></div>
+        <button type="button" className="primary-button photo-add-button" onClick={() => setAddOpen(true)} data-testid="open-photo-editor"><Icon name="plus" size={18} />{t('新增相片')}</button>
       </header>
 
-      <div className="photo-privacy-note"><Icon name="shield" size={18} /><span>相片先喺手機壓縮成私人 JPEG，再上傳到 Firebase Storage；唔會保存公開下載網址。</span></div>
+      <div className="photo-privacy-note"><Icon name="shield" size={18} /><span>{t('相片先喺手機壓縮成私人 JPEG，再上傳到 Firebase Storage；唔會保存公開下載網址。')}</span></div>
 
-      {error && <div className="form-error photo-page-error" role="alert"><Icon name="alert" size={18} />{error}</div>}
+      {error && <div className="form-error photo-page-error" role="alert"><Icon name="alert" size={18} />{t(error)}</div>}
 
       {loading ? (
-        <div className="photo-loading"><span /><p>載入私人相簿…</p></div>
+        <div className="photo-loading"><span /><p>{t('載入私人相簿…')}</p></div>
       ) : groups.length ? groups.map(([groupDate, items]) => (
         <section className="photo-day" key={groupDate}>
           <div className="day-heading">
-            <h2>{groupDate === todayDate ? '今日' : groupDate === yesterdayDate ? '昨日' : formatLongDate(inputsToTimestamp(groupDate, '12:00'))}</h2>
-            <span>{items.length} 張</span>
+            <h2>{groupDate === todayDate ? t('今日') : groupDate === yesterdayDate ? t('昨日') : formatLongDate(inputsToTimestamp(groupDate, '12:00'), language)}</h2>
+            <span>{t('{0} 張', items.length)}</span>
           </div>
           <div className="photo-grid">
             {items.map((photo) => (
-              <button type="button" className="photo-card" key={photo.id} onClick={() => setViewingId(photo.id)} aria-label={`查看${photoAlt(photo)}`}>
+              <button type="button" className="photo-card" key={photo.id} onClick={() => setViewingId(photo.id)} aria-label={t('查看{0}', photoAlt(photo, language, t))}>
                 <PrivatePhotoImage photo={photo} variant="thumbnail" alt="" />
                 <span className="photo-card-overlay"><time dateTime={new Date(photo.capturedAt).toISOString()}>{formatTime(photo.capturedAt)}</time>{photo.caption && <span>{photo.caption}</span>}</span>
               </button>
@@ -245,9 +248,9 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
       )) : (
         <div className="large-empty photo-empty">
           <img src={`${import.meta.env.BASE_URL}kayla-album.webp`} alt="" />
-          <h2>相簿仲係空嘅</h2>
-          <p>第一張相會喺你部電話先縮細同移除 EXIF／GPS 資料，之後先私人上傳。</p>
-          <button type="button" className="primary-button" onClick={() => setAddOpen(true)}>加入第一張相</button>
+          <h2>{t('相簿仲係空嘅')}</h2>
+          <p>{t('第一張相會喺你部電話先縮細同移除 EXIF／GPS 資料，之後先私人上傳。')}</p>
+          <button type="button" className="primary-button" onClick={() => setAddOpen(true)}>{t('加入第一張相')}</button>
         </div>
       )}
 
@@ -256,8 +259,8 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
           <section ref={addDialogRef} className="photo-editor" role="dialog" aria-modal="true" aria-labelledby="photo-editor-title">
             <div className="sheet-handle" />
             <header className="photo-editor-header">
-              <div><p className="eyebrow">NEW PHOTO</p><h2 id="photo-editor-title">新增相片</h2></div>
-              <button type="button" className="icon-button" onClick={closeAdd} disabled={saving} aria-label="關閉新增相片"><Icon name="close" /></button>
+              <div><p className="eyebrow">NEW PHOTO</p><h2 id="photo-editor-title">{t('新增相片')}</h2></div>
+              <button type="button" className="icon-button" onClick={closeAdd} disabled={saving} aria-label={t('關閉新增相片')}><Icon name="close" /></button>
             </header>
 
             <input ref={cameraInput} className="sr-only" type="file" accept="image/*" capture="environment" onChange={chooseFile} tabIndex={-1} />
@@ -265,26 +268,26 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
 
             <form className="photo-form" onSubmit={submit}>
               {file && previewUrl ? (
-                <div className="photo-preview"><img src={previewUrl} alt="準備上傳嘅相片預覽" /></div>
+                <div className="photo-preview"><img src={previewUrl} alt={t('準備上傳嘅相片預覽')} /></div>
               ) : (
-                <div className="photo-source-intro"><img src={`${import.meta.env.BASE_URL}kayla-album.webp`} alt="" /><strong>影低開心時刻</strong><span>每次先加入一張，方便改日期同寫說明。</span></div>
+                <div className="photo-source-intro"><img src={`${import.meta.env.BASE_URL}kayla-album.webp`} alt="" /><strong>{t('影低開心時刻')}</strong><span>{t('每次先加入一張，方便改日期同寫說明。')}</span></div>
               )}
 
               <div className="photo-source-actions">
-                <button type="button" className="photo-source-button" onClick={() => cameraInput.current?.click()} disabled={saving}><Icon name="camera" /><span><strong>即時影相</strong><small>開啟電話相機</small></span></button>
-                <button type="button" className="photo-source-button" onClick={() => galleryInput.current?.click()} disabled={saving}><Icon name="image" /><span><strong>相簿選擇</strong><small>{file ? '重新選擇相片' : '由電話揀相'}</small></span></button>
+                <button type="button" className="photo-source-button" onClick={() => cameraInput.current?.click()} disabled={saving}><Icon name="camera" /><span><strong>{t('即時影相')}</strong><small>{t('開啟電話相機')}</small></span></button>
+                <button type="button" className="photo-source-button" onClick={() => galleryInput.current?.click()} disabled={saving}><Icon name="image" /><span><strong>{t('相簿選擇')}</strong><small>{file ? t('重新選擇相片') : t('由電話揀相')}</small></span></button>
               </div>
 
               <div className="form-row two-columns photo-date-fields">
-                <label className="field"><span>拍攝日期</span><input type="date" min="2000-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
-                <label className="field"><span>拍攝時間</span><input type="time" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
+                <label className="field"><span>{t('拍攝日期')}</span><input type="date" min="2000-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+                <label className="field"><span>{t('拍攝時間')}</span><input type="time" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
               </div>
-              <label className="field"><span>相片說明（可留空）</span><textarea rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="例如：第一次返到屋企" /></label>
-              <p className="photo-processing-note">上傳前會自動校正方向、縮至最長邊約 1920px，並移除原相嘅 EXIF／GPS metadata。</p>
-              {formError && <div className="form-error" role="alert">{formError}</div>}
+              <label className="field"><span>{t('相片說明（可留空）')}</span><textarea rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t('例如：第一次返到屋企')} /></label>
+              <p className="photo-processing-note">{t('上傳前會自動校正方向、縮至最長邊約 1920px，並移除原相嘅 EXIF／GPS metadata。')}</p>
+              {formError && <div className="form-error" role="alert">{t(formError)}</div>}
               <div className="photo-save-actions">
-                {saving && <button type="button" className="secondary-button" onClick={() => uploadController.current?.abort()}>取消上傳</button>}
-                <button type="submit" className="primary-button photo-save-button" disabled={saving || !file}>{saving ? '正在壓縮同上傳…' : '儲存到私人相簿'}</button>
+                {saving && <button type="button" className="secondary-button" onClick={() => uploadController.current?.abort()}>{t('取消上傳')}</button>}
+                <button type="submit" className="primary-button photo-save-button" disabled={saving || !file}>{saving ? t('正在壓縮同上傳…') : t('儲存到私人相簿')}</button>
               </div>
             </form>
           </section>
@@ -293,40 +296,40 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
 
       {viewing && (
         <div className="photo-viewer-backdrop" role="presentation">
-          <section ref={viewerRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label="查看相片">
+          <section ref={viewerRef} className="photo-viewer" role="dialog" aria-modal="true" aria-label={t('查看相片')}>
             <header className="photo-viewer-header">
-              <div><strong>{formatLongDate(viewing.capturedAt)}</strong><span>{formatTime(viewing.capturedAt)}</span></div>
-              <button type="button" className="icon-button" onClick={closeViewer} disabled={deleting} aria-label="關閉相片"><Icon name="close" /></button>
+              <div><strong>{formatLongDate(viewing.capturedAt, language)}</strong><span>{formatTime(viewing.capturedAt)}</span></div>
+              <button type="button" className="icon-button" onClick={closeViewer} disabled={deleting} aria-label={t('關閉相片')}><Icon name="close" /></button>
             </header>
-            <PrivatePhotoImage photo={viewing} variant="full" alt={photoAlt(viewing)} className="photo-viewer-image" />
-            <button type="button" className="photo-viewer-nav previous" onClick={() => moveViewer(-1)} disabled={viewingIndex <= 0} aria-label="上一張相"><Icon name="chevron" /></button>
-            <button type="button" className="photo-viewer-nav next" onClick={() => moveViewer(1)} disabled={viewingIndex >= ordered.length - 1} aria-label="下一張相"><Icon name="chevron" /></button>
+            <PrivatePhotoImage photo={viewing} variant="full" alt={photoAlt(viewing, language, t)} className="photo-viewer-image" />
+            <button type="button" className="photo-viewer-nav previous" onClick={() => moveViewer(-1)} disabled={viewingIndex <= 0} aria-label={t('上一張相')}><Icon name="chevron" /></button>
+            <button type="button" className="photo-viewer-nav next" onClick={() => moveViewer(1)} disabled={viewingIndex >= ordered.length - 1} aria-label={t('下一張相')}><Icon name="chevron" /></button>
             <footer className="photo-viewer-footer">
-              <div className="photo-viewer-caption"><p>{viewing.caption || '冇相片說明'}</p><small>由 {viewing.createdByLabel || '家庭成員'} 加入</small></div>
+              <div className="photo-viewer-caption"><p>{viewing.caption || t('冇相片說明')}</p><small>{t('由')} {viewing.createdByLabel || t('家庭成員')} {t('加入')}</small></div>
               {!deleteConfirm && <>
-                <button type="button" className="photo-caption-edit-button" data-testid="edit-photo-caption" onClick={openEdit} aria-label="編輯相片 caption"><Icon name="edit" size={16} />編輯 caption</button>
-                <button type="button" className="icon-button photo-delete-button" onClick={() => setDeleteConfirm(true)} aria-label="刪除相片"><Icon name="trash" /></button>
+                <button type="button" className="photo-caption-edit-button" data-testid="edit-photo-caption" onClick={openEdit} aria-label={t('編輯相片 caption')}><Icon name="edit" size={16} />{t('編輯 caption')}</button>
+                <button type="button" className="icon-button photo-delete-button" onClick={() => setDeleteConfirm(true)} aria-label={t('刪除相片')}><Icon name="trash" /></button>
               </>}
             </footer>
             {editOpen && (
               <section className="photo-caption-edit-panel" data-testid="photo-caption-editor" role="dialog" aria-modal="true" aria-labelledby="photo-caption-edit-title">
-                <p id="photo-caption-edit-title">編輯相片 caption</p>
-                <textarea aria-label="相片 caption" maxLength={500} rows={3} value={editCaption} onChange={(event) => setEditCaption(event.target.value)} />
-                {editError && <span className="form-error" role="alert">{editError}</span>}
+                <p id="photo-caption-edit-title">{t('編輯相片 caption')}</p>
+                <textarea aria-label={t('相片 caption')} maxLength={500} rows={3} value={editCaption} onChange={(event) => setEditCaption(event.target.value)} />
+                {editError && <span className="form-error" role="alert">{t(editError)}</span>}
                 <div>
-                  <button type="button" className="secondary-button" disabled={editing} onClick={() => setEditOpen(false)}>取消</button>
+                  <button type="button" className="secondary-button" disabled={editing} onClick={() => setEditOpen(false)}>{t('取消')}</button>
                   <button type="button" className="primary-button" data-testid="save-photo-caption" disabled={editing} onClick={saveEdit}>
-                    {editing ? '儲存中…' : '儲存 caption'}
+                    {editing ? t('儲存中…') : t('儲存 caption')}
                   </button>
                 </div>
               </section>
             )}
 
             {deleteConfirm && (
-              <section ref={deleteDialogRef} className="photo-delete-confirm" role="alertdialog" aria-modal="true" aria-label="確認永久刪除相片">
-                <p>確定永久刪除呢張相？刪除後無法復原。</p>
-                {deleteError && <span className="form-error">{deleteError}</span>}
-                <div><button type="button" className="secondary-button" onClick={closeDeleteConfirm} disabled={deleting}>取消</button><button type="button" className="danger-button" onClick={confirmDelete} disabled={deleting}>{deleting ? '刪除中…' : '永久刪除'}</button></div>
+              <section ref={deleteDialogRef} className="photo-delete-confirm" role="alertdialog" aria-modal="true" aria-label={t('確認永久刪除相片')}>
+                <p>{t('確定永久刪除呢張相？刪除後無法復原。')}</p>
+                {deleteError && <span className="form-error">{t(deleteError)}</span>}
+                <div><button type="button" className="secondary-button" onClick={closeDeleteConfirm} disabled={deleting}>{t('取消')}</button><button type="button" className="danger-button" onClick={confirmDelete} disabled={deleting}>{deleting ? t('刪除中…') : t('永久刪除')}</button></div>
               </section>
             )}
           </section>

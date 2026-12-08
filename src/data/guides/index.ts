@@ -3,6 +3,8 @@ import careTopicsData from './topics-care.json';
 import supportTopicsData from './topics-support.json';
 import mediaData from './media.json';
 import sourcesData from './sources.json';
+import english from '../../i18n/guides.en.json';
+import { DEFAULT_LANGUAGE, localizeContent, type Language } from '../../i18n/locale';
 import { searchGuideTopics } from '../../lib/guideSearch';
 import { ageTimelineSections } from './timeline';
 import type {
@@ -24,10 +26,7 @@ export const GUIDE_CHECKED_AT = '2026-08-26' as const;
 export const guideSources = sourcesData as GuideSource[];
 export const guideMediaCatalogue = mediaData as GuideMediaReference[];
 
-const sourceIdSet = new Set(guideSources.map((source) => source.id));
-const mediaById = new Map(guideMediaCatalogue.map((media) => [media.id, media]));
-
-function adaptMedia(media: GuideMediaReference): GuideMediaItem {
+function adaptMedia(media: GuideMediaReference, language: Language): GuideMediaItem {
   const isLocalImage = media.kind === 'image' && Boolean(media.assetRef);
   return {
     id: media.id,
@@ -38,7 +37,7 @@ function adaptMedia(media: GuideMediaReference): GuideMediaItem {
     href: isLocalImage ? undefined : media.url,
     originUrl: media.originUrl,
     alt: media.alt,
-    caption: `${media.title}。${media.note}`,
+    caption: language === 'en-GB' ? `${media.title}. ${media.note}` : `${media.title}。${media.note}`,
     credit: media.credit,
     licence: media.licence,
     licenceUrl: media.licenceUrl,
@@ -54,19 +53,44 @@ const rawTopics = [
   ...(supportTopicsData as RawGuideTopic[]),
 ];
 
-export const guideTopics: GuideTopicContent[] = rawTopics.map((rawTopic) => {
-  const { mediaIds = [], ...topic } = rawTopic;
-  const media = mediaIds
-    .map((id) => mediaById.get(id))
-    .filter((item): item is GuideMediaReference => Boolean(item))
-    .map(adaptMedia);
-  const sourceIds = [...new Set([
-    ...(topic.sourceIds || []),
-    ...topic.blocks.flatMap((block) => block.sourceIds || []),
-    ...media.flatMap((item) => item.sourceId ? [item.sourceId] : []),
-  ])].filter((id) => sourceIdSet.has(id));
-  return { ...topic, sourceIds, media };
-});
+function createGuideCatalogue(language: Language) {
+  const isEnglish = language === 'en-GB';
+  const sources = isEnglish ? localizeContent(guideSources, english) : guideSources;
+  const media = isEnglish ? localizeContent(guideMediaCatalogue, english) : guideMediaCatalogue;
+  const sourceById = new Map(sources.map((source) => [source.id, source]));
+  const mediaById = new Map(media.map((item) => [item.id, item]));
+  const topics: GuideTopicContent[] = rawTopics.map((rawTopic) => {
+    const { mediaIds = [], ...topic } = isEnglish ? localizeContent(rawTopic, english) : rawTopic;
+    const topicMedia = mediaIds
+      .map((id) => mediaById.get(id))
+      .filter((item): item is GuideMediaReference => Boolean(item))
+      .map((item) => adaptMedia(item, language));
+    const sourceIds = [...new Set([
+      ...(topic.sourceIds || []),
+      ...topic.blocks.flatMap((block) => block.sourceIds || []),
+      ...topicMedia.flatMap((item) => item.sourceId ? [item.sourceId] : []),
+    ])].filter((id) => sourceById.has(id));
+    return { ...topic, sourceIds, media: topicMedia };
+  });
+  const topicSummaries: GuideTopicSummary[] = topics.map((topic) => ({
+    id: topic.id,
+    title: topic.title,
+    shortTitle: topic.shortTitle || topic.title,
+    summary: topic.summary,
+    priority: topic.priority,
+    ageRanges: topic.ageRanges,
+  }));
+  return { topics, topicSummaries, sourceById, topicById: new Map(topics.map((topic) => [topic.id, topic])) };
+}
+
+const chineseCatalogue = createGuideCatalogue(DEFAULT_LANGUAGE);
+let englishCatalogue: ReturnType<typeof createGuideCatalogue> | undefined;
+
+export function getGuideCatalogue(language: Language) {
+  if (language === DEFAULT_LANGUAGE) return chineseCatalogue;
+  englishCatalogue ??= createGuideCatalogue(language);
+  return englishCatalogue;
+}
 
 export const guideTopicAliases = {
   checklists: 'timeline',
@@ -105,14 +129,12 @@ export const requiredAgeTimelineIds = [
 
 export { ageTimelineSections } from './timeline';
 
-const topicById = new Map(guideTopics.map((topic) => [topic.id, topic]));
-
 export function resolveGuideTopicId(id: string) {
   return guideTopicAliases[id as keyof typeof guideTopicAliases] || id;
 }
 
-export function getGuideTopic(id: string) {
-  return topicById.get(resolveGuideTopicId(id));
+export function getGuideTopic(id: string, language: Language = DEFAULT_LANGUAGE) {
+  return getGuideCatalogue(language).topicById.get(resolveGuideTopicId(id));
 }
 
 export function loadGuideTopic(id: string): GuideTopicContent {
@@ -121,24 +143,14 @@ export function loadGuideTopic(id: string): GuideTopicContent {
   return topic;
 }
 
-export const guideTopicSummaries: GuideTopicSummary[] = guideTopics.map((topic) => ({
-  id: topic.id,
-  title: topic.title,
-  shortTitle: topic.shortTitle || topic.title,
-  summary: topic.summary,
-  description: topic.summary,
-  priority: topic.priority,
-  ageRanges: topic.ageRanges,
-}));
-
-export function searchGuide(query: string): GuideSearchResult[] {
-  return searchGuideTopics(guideTopics, query);
+export function searchGuide(query: string, language: Language = DEFAULT_LANGUAGE): GuideSearchResult[] {
+  return searchGuideTopics(getGuideCatalogue(language).topics, query);
 }
 
 export const guideData = {
   checkedAt: GUIDE_CHECKED_AT,
-  topics: guideTopics,
-  topicSummaries: guideTopicSummaries,
+  topics: chineseCatalogue.topics,
+  topicSummaries: chineseCatalogue.topicSummaries,
   timeline: ageTimelineSections,
   sources: guideSources,
   media: guideMediaCatalogue,

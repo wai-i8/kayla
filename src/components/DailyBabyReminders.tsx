@@ -1,3 +1,6 @@
+import { useLanguage } from '../i18n/LanguageProvider';
+import { localizeContent, type Translate } from '../i18n/locale';
+import remindersEnglish from '../i18n/reminders.en.json';
 import { useEffect, useMemo, useState } from 'react';
 import type { BabyProfile } from '../types';
 import { getDailyBabyReminders } from '../lib/reminderEngine';
@@ -53,11 +56,11 @@ interface DailyBabyRemindersProps {
   onOpenGuide: (sectionId?: string) => void;
 }
 
-function ageLabel(days: number, weeks: number, months: number) {
-  if (days === 0) return '出生第 1 日';
-  if (days < 14) return `出生第 ${days + 1} 日`;
-  if (days < 56) return `${weeks} 週 ${days % 7} 日`;
-  return `${months} 個月${days % 30 ? ` ${days % 30} 日` : ''}`;
+function ageLabel(days: number, weeks: number, months: number, t: Translate) {
+  if (days === 0) return t('出生第 1 日');
+  if (days < 14) return t('出生第 {0} 日', days + 1);
+  if (days < 56) return t('{0} 週 {1} 日', weeks, days % 7);
+  return t('{0} 個月{1}', months, days % 30 ? t(' {0} 日', days % 30) : '');
 }
 
 function badgeLabel(reminder: BabyReminder) {
@@ -68,7 +71,9 @@ function badgeLabel(reminder: BabyReminder) {
   return null;
 }
 
-function ReminderRow({ reminder, onOpenDetail, onOpenGuide }: { reminder: BabyReminder; onOpenDetail: (reminder: BabyReminder) => void; onOpenGuide: (sectionId?: string) => void }) {
+function ReminderRow({ reminder: source, onOpenDetail, onOpenGuide }: { reminder: BabyReminder; onOpenDetail: (reminder: BabyReminder) => void; onOpenGuide: (sectionId?: string) => void }) {
+  const { language, t } = useLanguage();
+  const reminder = language === 'en-GB' ? localizeContent(source, remindersEnglish) : source;
   const badge = badgeLabel(reminder);
   return (
     <article className={`daily-reminder-row priority-${reminder.priority}`} data-testid={`daily-reminder-${reminder.id}`}>
@@ -76,12 +81,12 @@ function ReminderRow({ reminder, onOpenDetail, onOpenGuide }: { reminder: BabyRe
       <div className="daily-reminder-copy">
         <div className="daily-reminder-title-line">
           <h3>{reminder.title}</h3>
-          {badge && <span className={`reminder-priority priority-${reminder.priority}`}>{badge}</span>}
+          {badge && <span className={`reminder-priority priority-${reminder.priority}`}>{t(badge)}</span>}
         </div>
         <p>{reminder.shortText}</p>
         <div className="daily-reminder-actions">
-          <button type="button" className="text-button" onClick={() => onOpenDetail(reminder)}>點解而家要知？</button>
-          {reminder.guideTargetId && <button type="button" className="text-button reminder-guide-link" onClick={() => onOpenGuide(reminder.guideTargetId)}>開啟指南 <Icon name="chevron" size={13} /></button>}
+          <button type="button" className="text-button" onClick={() => onOpenDetail(source)}>{t('點解而家要知？')}</button>
+          {reminder.guideTargetId && <button type="button" className="text-button reminder-guide-link" onClick={() => onOpenGuide(reminder.guideTargetId)}>{t('開啟指南')} <Icon name="chevron" size={13} /></button>}
         </div>
       </div>
     </article>
@@ -97,28 +102,30 @@ function DetailBlock({ label, children, tone }: { label: string; children: strin
   );
 }
 
-function ReminderDialog({ reminder, onClose, onOpenGuide }: { reminder: BabyReminder; onClose: () => void; onOpenGuide: (sectionId?: string) => void }) {
+function ReminderDialog({ reminder: source, onClose, onOpenGuide }: { reminder: BabyReminder; onClose: () => void; onOpenGuide: (sectionId?: string) => void }) {
+  const { language, t } = useLanguage();
+  const reminder = language === 'en-GB' ? localizeContent(source, remindersEnglish) : source;
   const dialogRef = useDialogFocus(true, onClose);
   return (
     <div className="modal-backdrop reminder-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section ref={dialogRef} className="reminder-dialog" role="dialog" aria-modal="true" aria-labelledby="reminder-detail-title">
         <header className="reminder-dialog-header">
-          <div><span className="daily-reminder-dialog-emoji" aria-hidden="true">{reminder.emoji}</span><div><p className="eyebrow">是日注意事項</p><h2 id="reminder-detail-title">{reminder.title}</h2></div></div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="關閉提醒詳情"><Icon name="close" size={20} /></button>
+          <div><span className="daily-reminder-dialog-emoji" aria-hidden="true">{reminder.emoji}</span><div><p className="eyebrow">{t('是日注意事項')}</p><h2 id="reminder-detail-title">{reminder.title}</h2></div></div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t('關閉提醒詳情')}><Icon name="close" size={20} /></button>
         </header>
         <div className="reminder-dialog-content">
-          <div className="reminder-detail-flow" aria-label="育兒知識解釋">
-            <DetailBlock label="會見到咩">{reminder.shortText}</DetailBlock>
-            <DetailBlock label="點解呢個階段會出現">{reminder.whyNow}</DetailBlock>
-            <DetailBlock label="正常情況係點" tone="normal">{reminder.normalText}</DetailBlock>
-            {reminder.notYetText && <DetailBlock label="如果仲未做到／未出現" tone="normal">{reminder.notYetText}</DetailBlock>}
-            <DetailBlock label="而家可以點做" tone="action">{reminder.actionText}</DetailBlock>
-            {reminder.whenToAsk && <DetailBlock label="咩情況要搵人問" tone="help">{reminder.whenToAsk}</DetailBlock>}
+          <div className="reminder-detail-flow" aria-label={t('育兒知識解釋')}>
+            <DetailBlock label={t('會見到咩')}>{reminder.shortText}</DetailBlock>
+            <DetailBlock label={t('點解呢個階段會出現')}>{reminder.whyNow}</DetailBlock>
+            <DetailBlock label={t('正常情況係點')} tone="normal">{reminder.normalText}</DetailBlock>
+            {reminder.notYetText && <DetailBlock label={t('如果仲未做到／未出現')} tone="normal">{reminder.notYetText}</DetailBlock>}
+            <DetailBlock label={t('而家可以點做')} tone="action">{reminder.actionText}</DetailBlock>
+            {reminder.whenToAsk && <DetailBlock label={t('咩情況要搵人問')} tone="help">{reminder.whenToAsk}</DetailBlock>}
           </div>
-          <div className="reminder-disclaimer"><Icon name="shield" size={16} /><span>一般育兒／產後恢復資訊，不取代 midwife、health visitor、GP 或醫生按你同 BB 情況提供嘅個別建議。</span></div>
+          <div className="reminder-disclaimer"><Icon name="shield" size={16} /><span>{t('一般育兒／產後恢復資訊，不取代 midwife、health visitor、GP 或醫生按你同 BB 情況提供嘅個別建議。')}</span></div>
           <div className="reminder-dialog-actions">
-            {reminder.guideTargetId && <button type="button" className="primary-button" onClick={() => { onClose(); onOpenGuide(reminder.guideTargetId); }}>開啟相關指南 <Icon name="chevron" size={16} /></button>}
-            {reminder.sourceUrl && <a className="secondary-button" href={reminder.sourceUrl} target="_blank" rel="noreferrer">參考：{reminder.sourceName || '官方資料'}</a>}
+            {reminder.guideTargetId && <button type="button" className="primary-button" onClick={() => { onClose(); onOpenGuide(reminder.guideTargetId); }}>{t('開啟相關指南')} <Icon name="chevron" size={16} /></button>}
+            {reminder.sourceUrl && <a className="secondary-button" href={reminder.sourceUrl} target="_blank" rel="noreferrer">{t('參考：{0}', reminder.sourceName || t('官方資料'))}</a>}
           </div>
         </div>
       </section>
@@ -127,6 +134,7 @@ function ReminderDialog({ reminder, onClose, onOpenGuide }: { reminder: BabyRemi
 }
 
 export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersProps) {
+  const { t } = useLanguage();
   const [detail, setDetail] = useState<BabyReminder | null>(null);
   const previouslySeen = useMemo(() => profile ? readPreviouslySeenReminderIds(profile) : new Set<string>(), [profile?.dateOfBirth]);
   const result = profile ? getDailyBabyReminders(profile, Date.now(), 3, previouslySeen) : null;
@@ -141,8 +149,8 @@ export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersP
   if (!result?.age.valid || result.age.future) {
     return (
       <section className="daily-reminders-card daily-reminders-empty" aria-labelledby="daily-reminders-title" data-testid="daily-baby-reminders">
-        <div className="daily-reminders-heading"><div><p className="eyebrow">TODAY · AGE-AWARE</p><h2 id="daily-reminders-title">是日注意事項</h2></div></div>
-        <p>{result?.age.future ? '出生日期似乎係未來日期，請到設定檢查 BB 資料。' : '設定有效出生日期後，呢度會按 BB 日齡顯示是日注意事項。'}</p>
+        <div className="daily-reminders-heading"><div><p className="eyebrow">TODAY · AGE-AWARE</p><h2 id="daily-reminders-title">{t('是日注意事項')}</h2></div></div>
+        <p>{result?.age.future ? t('出生日期似乎係未來日期，請到設定檢查 BB 資料。') : t('設定有效出生日期後，呢度會按 BB 日齡顯示是日注意事項。')}</p>
       </section>
     );
   }
@@ -153,8 +161,8 @@ export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersP
         <div className="daily-reminders-heading">
           <div>
             <p className="eyebrow">TODAY · AGE-AWARE</p>
-            <h2 id="daily-reminders-title">是日注意事項</h2>
-            <p>BB 而家係 {ageLabel(result.age.babyAgeDays, result.age.babyAgeWeeks, result.age.babyAgeMonths)}。只顯示今日真正值得知嘅 BB 成長／照顧同媽媽產後恢復重點。</p>
+            <h2 id="daily-reminders-title">{t('是日注意事項')}</h2>
+            <p>{t('BB 而家係 {0}。只顯示今日真正值得知嘅 BB 成長／照顧同媽媽產後恢復重點。', ageLabel(result.age.babyAgeDays, result.age.babyAgeWeeks, result.age.babyAgeMonths, t))}</p>
           </div>
         </div>
         {result.reminders.length ? (
@@ -162,7 +170,7 @@ export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersP
             {result.reminders.map((reminder) => <ReminderRow key={reminder.id} reminder={reminder} onOpenDetail={setDetail} onOpenGuide={onOpenGuide} />)}
           </div>
         ) : (
-          <p className="daily-reminders-no-results">今日暫時未配對到合適嘅階段知識；請檢查 BB 出生日期設定。</p>
+          <p className="daily-reminders-no-results">{t('今日暫時未配對到合適嘅階段知識；請檢查 BB 出生日期設定。')}</p>
         )}
       </section>
       {detail && <ReminderDialog reminder={detail} onClose={() => setDetail(null)} onOpenGuide={onOpenGuide} />}

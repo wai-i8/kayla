@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { QuickOption, QuickOptionField, QuickOptionValue } from '../types';
 import { formatMedicineConcentration } from '../lib/medicine';
@@ -31,12 +32,6 @@ function valuesMatch(current: QuickOptionValue | undefined, option: QuickOptionV
   return current.trim() === option.trim();
 }
 
-function defaultLabel(option: QuickOption, suffix?: string) {
-  if (typeof option.value === 'object') return '已儲存組合';
-  const value = String(option.value).trim();
-  return suffix ? `${value} ${suffix}` : value;
-}
-
 export function RememberedField({
   field,
   label,
@@ -48,6 +43,7 @@ export function RememberedField({
   onSelect,
   onDelete,
 }: RememberedFieldProps) {
+  const { t } = useLanguage();
   const headingId = useId();
   const [managing, setManaging] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -62,14 +58,17 @@ export function RememberedField({
     [hiddenIds, options],
   );
 
-  const optionLabel = (option: QuickOption) => (
-    formatOption ? formatOption(option) : defaultLabel(option, suffix)
-  );
+  const optionLabel = (option: QuickOption) => {
+    if (formatOption) return formatOption(option);
+    if (typeof option.value === 'object') return t('已儲存組合');
+    const value = String(option.value).trim();
+    return suffix ? `${value} ${suffix}` : value;
+  };
 
   const choose = (option: QuickOption) => {
     const nextLabel = optionLabel(option);
     onSelect(option);
-    setAnnouncement(`已填入${label}：${nextLabel}`);
+    setAnnouncement(t('已填入{0}：{1}', label, nextLabel));
   };
 
   const deleteOption = async (option: QuickOption) => {
@@ -78,7 +77,7 @@ export function RememberedField({
     try {
       await onDelete(field, option.id);
       setHiddenIds((current) => [...current, option.id]);
-      setAnnouncement(`已刪除常用${label}：${optionLabel(option)}`);
+      setAnnouncement(t('已刪除常用{0}：{1}', label, optionLabel(option)));
     } catch {
       setDeleteError('未能刪除呢個常用值，請檢查網絡後再試。');
     } finally {
@@ -92,7 +91,7 @@ export function RememberedField({
       {sortedOptions.length > 0 && (
         <section className="remembered-options" aria-labelledby={headingId}>
           <div className="remembered-options-heading">
-            <span id={headingId}>常用{label}</span>
+            <span id={headingId}>{t('常用{0}', label)}</span>
             <button
               type="button"
               className="remembered-manage-toggle"
@@ -102,7 +101,7 @@ export function RememberedField({
                 setDeleteError('');
               }}
             >
-              {managing ? '完成' : '管理'}
+              {managing ? t('完成') : t('管理')}
             </button>
           </div>
 
@@ -117,7 +116,7 @@ export function RememberedField({
                       type="button"
                       className="remembered-delete"
                       disabled={deletingId !== null}
-                      aria-label={`刪除常用${label}：${text}`}
+                      aria-label={t('刪除常用{0}：{1}', label, text)}
                       onClick={() => void deleteOption(option)}
                     >
                       <Icon name="trash" size={18} />
@@ -136,7 +135,7 @@ export function RememberedField({
                     type="button"
                     className="remembered-chip"
                     key={option.id}
-                    aria-label={`填入${label}：${text}`}
+                    aria-label={t('填入{0}：{1}', label, text)}
                     aria-pressed={selected}
                     title={text}
                     onClick={() => choose(option)}
@@ -149,7 +148,7 @@ export function RememberedField({
             </div>
           )}
 
-          {deleteError && <p className="remembered-error" role="alert">{deleteError}</p>}
+          {deleteError && <p className="remembered-error" role="alert">{t(deleteError)}</p>}
         </section>
       )}
       <span className="sr-only" aria-live="polite">{announcement}</span>

@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../Icon';
@@ -20,17 +21,18 @@ function safeExternalHref(href?: string) {
 }
 
 function MediaCaption({ media, sources }: GuideMediaProps) {
+  const { t } = useLanguage();
   const originUrl = safeExternalHref(media.originUrl);
   const licenceUrl = safeExternalHref(media.licenceUrl);
   if (!media.caption && !media.credit && !media.sourceId && !media.originUrl && !media.licenceUrl) return null;
   return (
     <figcaption>
       {media.caption && <span>{media.caption}</span>}
-      {media.credit && <small>圖片／影片：{media.credit}</small>}
+      {media.credit && <small>{t('圖片／影片：{0}', media.credit)}</small>}
       {(originUrl || licenceUrl) && (
         <span className="guide-media-licence-links">
-          {originUrl && <a href={originUrl} target="_blank" rel="noopener noreferrer">原相與作者資料 <span aria-hidden="true">↗</span></a>}
-          {licenceUrl && <a href={licenceUrl} target="_blank" rel="noopener noreferrer">{media.licence || '使用授權'} <span aria-hidden="true">↗</span></a>}
+          {originUrl && <a href={originUrl} target="_blank" rel="noopener noreferrer">{t('原相與作者資料')} <span aria-hidden="true">↗</span></a>}
+          {licenceUrl && <a href={licenceUrl} target="_blank" rel="noopener noreferrer">{media.licence || t('使用授權')} <span aria-hidden="true">↗</span></a>}
         </span>
       )}
       <GuideSourceChips sourceIds={media.sourceId ? [media.sourceId] : undefined} sources={sources} />
@@ -39,6 +41,7 @@ function MediaCaption({ media, sources }: GuideMediaProps) {
 }
 
 export function GuideMedia({ media, sources }: GuideMediaProps) {
+  const { t } = useLanguage();
   const source = media.sourceId ? sources.get(media.sourceId) : undefined;
   const href = safeExternalHref(media.href || media.originUrl || source?.url);
   const asset = resolveAsset(media.assetRef || media.src);
@@ -53,28 +56,28 @@ export function GuideMedia({ media, sources }: GuideMediaProps) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`開啟官方示範：${media.caption || media.alt}（開新視窗）`}
+            aria-label={t('開啟官方示範：{0}（開新視窗）', media.caption || media.alt)}
           >
             {poster && (
               <span className="guide-official-media-poster">
                 <img src={poster} alt="" width={media.width} height={media.height} loading="lazy" decoding="async" />
-                <span>官方影片</span>
+                <span>{t('官方影片')}</span>
               </span>
             )}
             <span className="official-media-copy">
               <span className="official-media-icon"><Icon name="image" size={21} /></span>
               <span>
-                <small>{source ? (source.organisation || source.organization || source.publisher || '官方資料') : '官方示範'}</small>
+                <small>{source ? (source.organisation || source.organization || source.publisher || t('官方資料')) : t('官方示範')}</small>
                 <strong>{media.caption || media.alt}</strong>
                 {media.credit && <span className="official-media-credit">{media.credit}</span>}
               </span>
-              <span className="official-media-action">開啟睇 <span aria-hidden="true">↗</span></span>
+              <span className="official-media-action">{t('開啟睇')} <span aria-hidden="true">↗</span></span>
             </span>
           </a>
         ) : (
           <div className="official-media-copy">
             <span className="official-media-icon"><Icon name="image" size={21} /></span>
-            <span><small>官方示範</small><strong>{media.caption || media.alt}</strong></span>
+            <span><small>{t('官方示範')}</small><strong>{media.caption || media.alt}</strong></span>
           </div>
         )}
       </figure>
@@ -86,7 +89,7 @@ export function GuideMedia({ media, sources }: GuideMediaProps) {
       <figure className="guide-media">
         <video controls preload="metadata" poster={poster || undefined} aria-label={media.alt}>
           <source src={asset} />
-          你嘅瀏覽器未能播放呢段影片。
+          {t('你嘅瀏覽器未能播放呢段影片。')}
         </video>
         <MediaCaption media={media} sources={sources} />
       </figure>
@@ -101,6 +104,7 @@ interface GuideImageProps extends GuideMediaProps {
 }
 
 function GuideImage({ media, sources, asset }: GuideImageProps) {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -152,7 +156,7 @@ function GuideImage({ media, sources, asset }: GuideImageProps) {
           className="guide-media-image-button"
           type="button"
           onClick={() => setExpanded(true)}
-          aria-label={`放大圖片：${displayTitle}`}
+          aria-label={t('放大圖片：{0}', displayTitle)}
         >
           <img
             src={asset}
@@ -162,7 +166,7 @@ function GuideImage({ media, sources, asset }: GuideImageProps) {
             loading="lazy"
             decoding="async"
           />
-          <span className="guide-media-expand-hint"><Icon name="image" size={16} /> 撳圖放大</span>
+          <span className="guide-media-expand-hint"><Icon name="image" size={16} /> {t('撳圖放大')}</span>
         </button>
         <MediaCaption media={media} sources={sources} />
       </figure>
@@ -182,7 +186,7 @@ function GuideImage({ media, sources, asset }: GuideImageProps) {
           >
             <div className="guide-image-lightbox-header">
               <h2 id={titleId}>{displayTitle}</h2>
-              <button ref={closeRef} type="button" onClick={() => setExpanded(false)} aria-label="關閉放大圖片">
+              <button ref={closeRef} type="button" onClick={() => setExpanded(false)} aria-label={t('關閉放大圖片')}>
                 <Icon name="close" />
               </button>
             </div>

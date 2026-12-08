@@ -1,5 +1,7 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState, type FormEvent } from 'react';
 import { Icon } from './Icon';
+import { LanguageSwitch } from './LanguageSwitch';
 
 interface LoginScreenProps {
   onLogin: (loginId: string, password: string, remember: boolean) => Promise<void>;
@@ -16,6 +18,7 @@ function friendlyAuthError(error: unknown) {
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
+  const { t } = useLanguage();
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
@@ -37,58 +40,59 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <main className="login-page">
-      <section className="login-intro" aria-label="KAYLA 簡介">
+      <div className="login-language"><LanguageSwitch /></div>
+      <section className="login-intro" aria-label={t('KAYLA 簡介')}>
         <div className="login-brand"><span className="brand-mark">K</span>KAYLA</div>
         <div className="login-intro-copy">
           <p className="eyebrow">PRIVATE FAMILY SPACE</p>
-          <h1>每個小日子，<br />都安心記低。</h1>
-          <p>英國初生照顧指南、日常紀錄同重要日子，集中喺屋企人嘅私人空間。</p>
+          <h1>{t('每個小日子，')}<br />{t('都安心記低。')}</h1>
+          <p>{t('英國初生照顧指南、日常紀錄同重要日子，集中喺屋企人嘅私人空間。')}</p>
         </div>
-        <div className="login-trust"><Icon name="shield" size={18} /> 只有指定家庭帳戶可以進入</div>
+        <div className="login-trust"><Icon name="shield" size={18} /> {t('只有指定家庭帳戶可以進入')}</div>
       </section>
 
       <section className="login-panel">
         <form className="login-card" onSubmit={submit}>
           <div className="mobile-brand"><span className="brand-mark">K</span>KAYLA</div>
-          <p className="eyebrow">歡迎返嚟</p>
-          <h2>登入家庭空間</h2>
-          <p className="form-intro">請使用由管理員建立嘅登入 ID。</p>
+          <p className="eyebrow">{t('歡迎返嚟')}</p>
+          <h2>{t('登入家庭空間')}</h2>
+          <p className="form-intro">{t('請使用由管理員建立嘅登入 ID。')}</p>
 
           <label className="field">
-            <span>登入 ID</span>
+            <span>{t('登入 ID')}</span>
             <input
               value={loginId}
               onChange={(event) => setLoginId(event.target.value)}
               autoComplete="username"
-              placeholder="輸入家庭登入 ID"
+              placeholder={t('輸入家庭登入 ID')}
               data-testid="login-id"
             />
           </label>
 
           <label className="field">
-            <span>密碼</span>
+            <span>{t('密碼')}</span>
             <input
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
-              placeholder="輸入密碼"
+              placeholder={t('輸入密碼')}
               data-testid="login-password"
             />
           </label>
 
           <label className="check-row">
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
-            <span>喺呢部裝置保持登入</span>
+            <span>{t('喺呢部裝置保持登入')}</span>
           </label>
 
-          {error && <div className="form-error" role="alert">{error}</div>}
+          {error && <div className="form-error" role="alert">{t(error)}</div>}
 
           <button className="primary-button login-button" disabled={submitting || !loginId.trim() || !password}>
-            {submitting ? '登入中…' : '安全登入'}
+            {submitting ? t('登入中…') : t('安全登入')}
           </button>
 
-          <p className="login-help">無公開註冊。如果忘記密碼，請由家庭管理員在 Firebase Console 重新設定帳戶。</p>
+          <p className="login-help">{t('無公開註冊。如果忘記密碼，請由家庭管理員在 Firebase Console 重新設定帳戶。')}</p>
         </form>
       </section>
     </main>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useState, type ChangeEvent } from 'react';
+import { useLanguage } from './i18n/LanguageProvider';
 import { useAuth } from './hooks/useAuth';
 import { useKaylaData } from './hooks/useKaylaData';
 import { useKaylaPhotos } from './hooks/useKaylaPhotos';
@@ -9,8 +10,9 @@ import { LoginScreen } from './components/LoginScreen';
 import { BottomNavigation, SideNavigation } from './components/Navigation';
 import { QuickAddSheet } from './components/QuickAddSheet';
 import { Icon } from './components/Icon';
-import { TodayPage } from './pages/TodayPage';
+import { LanguageSwitch } from './components/LanguageSwitch';
 
+const TodayPage = lazy(() => import('./pages/TodayPage').then((module) => ({ default: module.TodayPage })));
 const RecordsPage = lazy(() => import('./pages/RecordsPage').then((module) => ({ default: module.RecordsPage })));
 const GuidePageView = lazy(() => import('./pages/GuidePage').then((module) => ({ default: module.GuidePageView })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })));
@@ -19,6 +21,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const PhotosPage = lazy(() => import('./pages/PhotosPage').then((module) => ({ default: module.PhotosPage })));
 
 export default function App() {
+  const { t } = useLanguage();
   const [theme, setTheme] = useState(getTheme);
   const authState = useAuth();
   const data = useKaylaData(authState.user);
@@ -98,7 +101,7 @@ export default function App() {
   };
 
   if (authState.loading) {
-    return <div className="app-loading"><span className="brand-mark">K</span><p>正在確認私人登入…</p></div>;
+    return <div className="app-loading"><span className="brand-mark">K</span><p>{t('正在確認私人登入…')}</p></div>;
   }
 
   if (!authState.user) return <LoginScreen onLogin={authState.login} />;
@@ -108,19 +111,21 @@ export default function App() {
       <SideNavigation active={view} onChange={changeView} onAdd={openQuickAdd} />
       <div className="app-content">
         <header className="desktop-topbar">
-          <div><strong>{data.profile?.name || 'KAYLA Family'}</strong><span>{authState.isDemo ? '示範模式' : '私人家庭空間'}</span></div>
-          <button className={`album-button ${view === 'photos' ? 'active' : ''}`} onClick={() => changeView('photos')} aria-label="開啟私人相簿" aria-current={view === 'photos' ? 'page' : undefined} data-testid="desktop-open-photos"><img src={`${import.meta.env.BASE_URL}kayla-album.webp`} alt="" /></button>
-          <button className="header-camera-button" type="button" onClick={openQuickCamera} aria-label="快捷影相"><Icon name="camera" /></button>
-          <button className="avatar-button" onClick={() => changeView('settings')} aria-label="開啟設定"><Icon name="user" /></button>
+          <div><strong>{data.profile?.name || 'KAYLA Family'}</strong><span>{authState.isDemo ? t('示範模式') : t('私人家庭空間')}</span></div>
+          <button className={`album-button ${view === 'photos' ? 'active' : ''}`} onClick={() => changeView('photos')} aria-label={t('開啟私人相簿')} aria-current={view === 'photos' ? 'page' : undefined} data-testid="desktop-open-photos"><img src={`${import.meta.env.BASE_URL}kayla-album.webp`} alt="" /></button>
+          <button className="header-camera-button" type="button" onClick={openQuickCamera} aria-label={t('快捷影相')}><Icon name="camera" /></button>
+          <button className="avatar-button" onClick={() => changeView('settings')} aria-label={t('開啟設定')}><Icon name="user" /></button>
+          <LanguageSwitch />
         </header>
+        {view !== 'today' && <div className="mobile-language-bar"><LanguageSwitch /></div>}
 
-        {data.error && <div className="global-error" role="alert"><Icon name="alert" />{data.error}</div>}
+        {data.error && <div className="global-error" role="alert"><Icon name="alert" />{t(data.error)}</div>}
 
         <main className="main-content">
           {data.loading ? (
-            <div className="content-loading"><span /><p>載入家庭資料…</p></div>
+            <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
           ) : (
-            <Suspense fallback={<div className="content-loading page-loading"><span /><p>載入頁面…</p></div>}>
+            <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
               {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
               {view === 'records' && <RecordsPage records={data.records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onEdit={openEditRecord} onDelete={data.deleteRecord} />}
               {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}

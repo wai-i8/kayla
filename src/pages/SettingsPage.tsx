@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser, BabyProfile } from '../types';
 import { BabyProfileFields } from '../components/BabyProfileFields';
@@ -27,6 +28,7 @@ const emptyProfile: BabyProfile = {
 };
 
 export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onThemeChange, onSaveProfile, onLogout }: SettingsPageProps) {
+  const { t } = useLanguage();
   const [form, setForm] = useState<BabyProfile>(profile || emptyProfile);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -63,49 +65,45 @@ export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onT
 
   return (
     <div className="page settings-page">
-      <header className="page-header"><div><p className="eyebrow">FAMILY SPACE</p><h1>設定</h1><p>管理網站外觀、BB 基本資料同登入帳戶。</p></div></header>
+      <header className="page-header"><div><p className="eyebrow">FAMILY SPACE</p><h1>{t('設定')}</h1><p>{t('管理網站外觀、BB 基本資料同登入帳戶。')}</p></div></header>
 
       <div className="settings-layout">
         <section className="settings-card theme-card" aria-labelledby="theme-heading">
           <div className="settings-card-heading">
             <span className="settings-icon"><Icon name="moon" /></span>
-            <div><h2 id="theme-heading">外觀</h2><p>主題選擇會儲存喺呢個瀏覽器。</p></div>
+            <div><h2 id="theme-heading">{t('外觀')}</h2><p>{t('主題選擇會儲存喺呢個瀏覽器。')}</p></div>
           </div>
           <fieldset className="theme-options">
-            <legend className="sr-only">網站主題</legend>
+            <legend className="sr-only">{t('網站主題')}</legend>
             <label>
-              <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => onThemeChange('dark')} />
-              深色
-            </label>
+              <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => onThemeChange('dark')} />{t('深色')}</label>
             <label>
-              <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => onThemeChange('light')} />
-              淺色
-            </label>
+              <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => onThemeChange('light')} />{t('淺色')}</label>
           </fieldset>
         </section>
 
         <form className="settings-card profile-form" onSubmit={submit}>
-          <div className="settings-card-heading"><span className="settings-icon"><Icon name="user" /></span><div><h2>BB 基本資料</h2><p>出生日期會用嚟計算日齡同疫苗參考日期。填咗名稱同出生日期就可以儲存，其他欄位可以留空。</p></div></div>
-          {!canEditProfile && <div className="read-only-notice"><Icon name="shield" size={18} />屋企人帳戶可以查看資料，但 BB 基本資料只可以由主要帳戶修改。</div>}
+          <div className="settings-card-heading"><span className="settings-icon"><Icon name="user" /></span><div><h2>{t('BB 基本資料')}</h2><p>{t('出生日期會用嚟計算日齡同疫苗參考日期。填咗名稱同出生日期就可以儲存，其他欄位可以留空。')}</p></div></div>
+          {!canEditProfile && <div className="read-only-notice"><Icon name="shield" size={18} />{t('屋企人帳戶可以查看資料，但 BB 基本資料只可以由主要帳戶修改。')}</div>}
           <fieldset className="profile-fields" disabled={!canEditProfile}>
             <BabyProfileFields profile={form} onChange={update} />
-            {message && <div className={message.includes('已經') ? 'form-success' : 'form-error'} role="status">{message}</div>}
-            <button className="primary-button" disabled={saving}>{saving ? '儲存中…' : '儲存 BB 資料'}</button>
+            {message && <div className={message === 'BB 資料已經儲存。' ? 'form-success' : 'form-error'} role="status">{t(message)}</div>}
+            <button className="primary-button" disabled={saving}>{saving ? t('儲存中…') : t('儲存 BB 資料')}</button>
           </fieldset>
         </form>
 
         <div className="settings-side">
           <section className="settings-card account-card">
-            <div className="settings-card-heading"><span className="settings-icon"><Icon name="shield" /></span><div><h2>登入帳戶</h2><p>每位照顧者應該使用獨立帳戶。</p></div></div>
-            <div className="account-row"><span className="account-avatar">{(user.email || 'K').slice(0, 1).toUpperCase()}</span><div><strong>{user.email?.split('@')[0] || '家庭成員'}</strong><small>{isDemo ? '本機示範模式' : user.email}</small></div><span className="status-dot">已登入</span></div>
-            {isDemo && <div className="demo-notice">示範模式唔會讀寫正式 Firebase，重新整理後資料會重設。</div>}
-            <button className="secondary-button logout-button" type="button" onClick={onLogout}><Icon name="logout" size={18} />登出</button>
+            <div className="settings-card-heading"><span className="settings-icon"><Icon name="shield" /></span><div><h2>{t('登入帳戶')}</h2><p>{t('每位照顧者應該使用獨立帳戶。')}</p></div></div>
+            <div className="account-row"><span className="account-avatar">{(user.email || 'K').slice(0, 1).toUpperCase()}</span><div><strong>{user.email?.split('@')[0] || t('家庭成員')}</strong><small>{isDemo ? t('本機示範模式') : user.email}</small></div><span className="status-dot">{t('已登入')}</span></div>
+            {isDemo && <div className="demo-notice">{t('示範模式唔會讀寫正式 Firebase，重新整理後資料會重設。')}</div>}
+            <button className="secondary-button logout-button" type="button" onClick={onLogout}><Icon name="logout" size={18} />{t('登出')}</button>
           </section>
 
           <section className="settings-card privacy-card">
-            <p className="eyebrow">PRIVACY</p><h2>私人資料位置</h2>
-            <ul><li><Icon name="check" />私人紀錄只存放於 Firebase `/kayla`</li><li><Icon name="check" />未登入前唔會讀取任何 BB 資料</li><li><Icon name="check" />網站冇公開註冊入口</li></ul>
-            <p className="small-print">家庭登入 ID 只存放於本機設定；正式使用前需要將 `/kayla` 權限合併入 Firebase 現有 Rules。</p>
+            <p className="eyebrow">PRIVACY</p><h2>{t('私人資料位置')}</h2>
+            <ul><li><Icon name="check" />{t('私人紀錄只存放於 Firebase `/kayla`')}</li><li><Icon name="check" />{t('未登入前唔會讀取任何 BB 資料')}</li><li><Icon name="check" />{t('網站冇公開註冊入口')}</li></ul>
+            <p className="small-print">{t('家庭登入 ID 只存放於本機設定；正式使用前需要將 `/kayla` 權限合併入 Firebase 現有 Rules。')}</p>
           </section>
         </div>
       </div>

@@ -4,6 +4,7 @@ import type {
   MedicineAdministrationUnit,
   MedicineQuickValue,
 } from '../types';
+import type { Language } from '../i18n/locale';
 
 type MedicineDetails = BabyRecord['details'];
 
@@ -97,17 +98,22 @@ export function parseMedicineConcentration(value: string | undefined): Omit<Stru
   };
 }
 
-export function formatMedicineConcentration(value: Partial<MedicineDetails & MedicineQuickValue>) {
-  const parsed = parseMedicineConcentration(value.concentration);
-  return parsed
-    ? canonicalMedicineConcentration({ ...parsed, medicineAmount: 1, medicineAmountUnit: parsed.medicineConcentrationPerUnit })
-    : value.concentration?.trim() || '';
+function displayAdministrationUnit(unit: MedicineAdministrationUnit, amount: number, language: Language) {
+  if (unit !== '滴' || language === 'zh-HK') return unit;
+  return amount === 1 ? 'drop' : 'drops';
 }
 
-export function formatMedicineAdministration(value: Partial<MedicineDetails & MedicineQuickValue>) {
+export function formatMedicineConcentration(value: Partial<MedicineDetails & MedicineQuickValue>, language: Language = 'zh-HK') {
+  const parsed = parseMedicineConcentration(value.concentration);
+  if (!parsed) return value.concentration?.trim() || '';
+  const { medicineConcentrationAmount, medicineConcentrationUnit, medicineConcentrationPerAmount, medicineConcentrationPerUnit } = parsed;
+  return `${medicineConcentrationAmount} ${medicineConcentrationUnit} / ${medicineConcentrationPerAmount} ${displayAdministrationUnit(medicineConcentrationPerUnit, medicineConcentrationPerAmount, language)}`;
+}
+
+export function formatMedicineAdministration(value: Partial<MedicineDetails & MedicineQuickValue>, language: Language = 'zh-HK') {
   if (!positiveFinite(value.doseMl)) return '';
   const unit = parseMedicineConcentration(value.concentration)?.medicineConcentrationPerUnit || 'mL';
-  return `${formatMedicineNumber(value.doseMl)} ${unit}`;
+  return `${formatMedicineNumber(value.doseMl)} ${displayAdministrationUnit(unit, value.doseMl, language)}`;
 }
 
 export function calculateStoredMedicineActiveAmount(value: Partial<MedicineDetails & MedicineQuickValue>) {

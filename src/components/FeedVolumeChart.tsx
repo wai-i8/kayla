@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/LanguageProvider';
+import type { Language } from '../i18n/locale';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { BabyRecord } from '../types';
@@ -16,9 +18,8 @@ const groupings: Array<[FeedGrouping, string]> = [
 ];
 
 const numbers = new Intl.NumberFormat('en-GB');
-const fullDate = new Intl.DateTimeFormat('zh-HK', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
-
-function rangeLabel({ start, end }: FeedDateRange) {
+function rangeLabel({ start, end }: FeedDateRange, language: Language) {
+  const fullDate = new Intl.DateTimeFormat(language, { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' });
   const first = fullDate.format(new Date(start));
   return start === end ? first : `${first} – ${fullDate.format(new Date(end))}`;
 }
@@ -74,6 +75,7 @@ function makePlot(points: FeedVolumePoint[], width: number, grouping: FeedGroupi
 }
 
 function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping: FeedGrouping }) {
+  const { language, t } = useLanguage();
   const gradientId = useId();
   const chart = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(300);
@@ -111,7 +113,7 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
 
   return (
     <>
-      <div ref={chart} className="feed-volume-plot" role="group" tabIndex={0} onKeyDown={selectWithKeyboard} aria-label="奶量折線圖。用左右方向鍵逐點查看。">
+      <div ref={chart} className="feed-volume-plot" role="group" tabIndex={0} onKeyDown={selectWithKeyboard} aria-label={t('奶量折線圖。用左右方向鍵逐點查看。')}>
         <svg
           viewBox={`0 0 ${width} ${plot.height}`}
           aria-hidden="true"
@@ -150,11 +152,11 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
         </svg>
       </div>
       <div className="feed-volume-reading" aria-live="polite" aria-atomic="true">
-        <span>{rangeLabel(active)}{active.occurredAt !== undefined && ` · ${formatTime(active.occurredAt)}`}</span>
-        {active.amountMl === null ? <span>未有填奶量</span> : (
+        <span>{rangeLabel(active, language)}{active.occurredAt !== undefined && ` · ${formatTime(active.occurredAt)}`}</span>
+        {active.amountMl === null ? <span>{t('未有填奶量')}</span> : (
           <span>
             <strong>{numbers.format(active.amountMl)} mL</strong>
-            {grouping !== 'meal' && <small>{active.measuredMeals} 餐有填奶量</small>}
+            {grouping !== 'meal' && <small>{t('{0} 餐有填奶量', active.measuredMeals)}</small>}
           </span>
         )}
       </div>
@@ -163,6 +165,7 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
 }
 
 export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[]; initialDate: string | null }) {
+  const { language, t } = useLanguage();
   const titleId = useId();
   const today = dateInputValue();
   const [period, setPeriod] = useState<FeedPeriod>(initialDate ? 'date' : '7days');
@@ -180,26 +183,26 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
         <div className="feed-volume-title">
           <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
           <div>
-            <h2 id={titleId}>奶量走勢</h2>
-            {range && <p>{rangeLabel(range)}</p>}
+            <h2 id={titleId}>{t('奶量走勢')}</h2>
+            {range && <p>{rangeLabel(range, language)}</p>}
           </div>
         </div>
         <div className="feed-volume-total">
-          <span>時段總計</span>
+          <span>{t('時段總計')}</span>
           {total > 0 ? <strong>{numbers.format(total)} <small>mL</small></strong> : <strong>—</strong>}
         </div>
       </header>
 
-      <div className="feed-volume-periods" role="group" aria-label="圖表日期範圍">
+      <div className="feed-volume-periods" role="group" aria-label={t('圖表日期範圍')}>
         {periods.map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>
+          <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(label)}</button>
         ))}
       </div>
 
       {period === 'date' && (
         <div className="feed-volume-dates">
           <label className="field">
-            <span>指定日期</span>
+            <span>{t('指定日期')}</span>
             <input type="date" min={earliestFeedDate} max={today} value={specifiedDate} onChange={(event) => setSpecifiedDate(event.target.value)} />
           </label>
         </div>
@@ -207,21 +210,21 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
       {period === 'custom' && (
         <div className="feed-volume-dates">
           <label className="field">
-            <span>開始日期</span>
+            <span>{t('開始日期')}</span>
             <input type="date" min={earliestFeedDate} max={today} value={custom.start} onChange={(event) => setCustom({ ...custom, start: event.target.value })} />
           </label>
           <label className="field">
-            <span>結束日期</span>
+            <span>{t('結束日期')}</span>
             <input type="date" min={earliestFeedDate} max={today} value={custom.end} onChange={(event) => setCustom({ ...custom, end: event.target.value })} />
           </label>
         </div>
       )}
 
       <div className="feed-volume-grouping">
-        <span>每點代表</span>
-        <div className="segmented" role="group" aria-label="每點代表">
+        <span>{t('每點代表')}</span>
+        <div className="segmented" role="group" aria-label={t('每點代表')}>
           {groupings.map(([value, label]) => (
-            <button type="button" key={value} className={grouping === value ? 'selected' : ''} aria-pressed={grouping === value} onClick={() => setGrouping(value)}>{label}</button>
+            <button type="button" key={value} className={grouping === value ? 'selected' : ''} aria-pressed={grouping === value} onClick={() => setGrouping(value)}>{t(label)}</button>
           ))}
         </div>
       </div>
@@ -230,7 +233,7 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
         <VolumePlot key={`${grouping}-${period}-${range.start}-${range.end}`} points={points} grouping={grouping} />
       ) : (
         <p className="feed-volume-empty" role="status">
-          {range ? '呢個時段未有填奶量嘅紀錄。' : period === 'date' ? '請揀有效嘅日期。' : '請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。'}
+          {range ? t('呢個時段未有填奶量嘅紀錄。') : period === 'date' ? t('請揀有效嘅日期。') : t('請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。')}
         </p>
       )}
     </section>

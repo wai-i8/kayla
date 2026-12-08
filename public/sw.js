@@ -1,9 +1,10 @@
-const CACHE_NAME = 'kayla-shell-v7';
+const CACHE_NAME = 'kayla-shell-v8';
 const BASE = new URL('./', self.registration.scope).pathname;
 const SHELL = [
   BASE,
   `${BASE}index.html`,
   `${BASE}site.webmanifest`,
+  `${BASE}site.en.webmanifest`,
   `${BASE}kayla-favicon-v2-48.png`,
   `${BASE}kayla-apple-touch-icon-v2-180.png`,
   `${BASE}kayla-icon-any-v2-192.png`,

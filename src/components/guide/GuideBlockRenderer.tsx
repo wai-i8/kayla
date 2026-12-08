@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n/LanguageProvider';
 import { Icon } from '../Icon';
 import { GuideMedia } from './GuideMedia';
 import { GuideSourceChips } from './GuideSources';
@@ -24,6 +25,7 @@ function BlockSources({ block, sources }: Pick<GuideBlockRendererProps, 'block' 
 }
 
 export function GuideBlockRenderer({ block, media, sources }: GuideBlockRendererProps) {
+  const { t } = useLanguage();
   const anchor = blockAnchor(block.id);
 
   if (block.type === 'heading') {
@@ -82,7 +84,7 @@ export function GuideBlockRenderer({ block, media, sources }: GuideBlockRenderer
     const columns = block.columns.map((column, index) => typeof column === 'string' ? { key: String(index), label: column } : column);
     return (
       <div className="guide-content-block guide-table-block" id={anchor} tabIndex={-1}>
-        <div className="guide-table-scroll" tabIndex={0} role="region" aria-label={block.caption || '指南資料表'}>
+        <div className="guide-table-scroll" tabIndex={0} role="region" aria-label={block.caption || t('指南資料表')}>
           <table>
             {block.caption && <caption>{block.caption}</caption>}
             <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
@@ -144,11 +146,11 @@ export function GuideBlockRenderer({ block, media, sources }: GuideBlockRenderer
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${block.title}（開啟官方網站，新視窗）`}
+        aria-label={t('{0}（開啟官方網站，新視窗）', block.title)}
       >
         <span><Icon name="book" /></span>
-        <span><small>官方資料</small><strong>{block.title}</strong>{block.description && <p>{block.description}</p>}</span>
-        <span className="official-link-label">{block.label || '開啟網站'} <span aria-hidden="true">↗</span></span>
+        <span><small>{t('官方資料')}</small><strong>{block.title}</strong>{block.description && <p>{block.description}</p>}</span>
+        <span className="official-link-label">{block.label || t('開啟網站')} <span aria-hidden="true">↗</span></span>
       </a>
     );
   }

@@ -1,3 +1,4 @@
+import { LocalizedError } from '../i18n/locale';
 import type {
   FamilyTask,
   FamilyTaskInput,
@@ -54,21 +55,21 @@ function requiredStoredString(value: unknown, maxLength: number) {
 function optionalInputString(value: string | undefined, label: string, maxLength: number) {
   const cleaned = value?.trim();
   if (!cleaned) return undefined;
-  if (cleaned.length > maxLength) throw new Error(`${label}太長`);
+  if (cleaned.length > maxLength) throw new LocalizedError('{0}太長', [label]);
   return cleaned;
 }
 
 function requireValidDate(value: string | undefined, label: string) {
   const cleaned = value?.trim();
   if (!cleaned) return undefined;
-  if (!validDateInput(cleaned)) throw new Error(`${label}格式無效`);
+  if (!validDateInput(cleaned)) throw new LocalizedError('{0}格式無效', [label]);
   return cleaned;
 }
 
 function requireValidTime(value: string | undefined, label: string) {
   const cleaned = value?.trim();
   if (!cleaned) return undefined;
-  if (!TIME_INPUT.test(cleaned)) throw new Error(`${label}格式無效`);
+  if (!TIME_INPUT.test(cleaned)) throw new LocalizedError('{0}格式無效', [label]);
   return cleaned;
 }
 

@@ -104,6 +104,7 @@ textarea { resize: vertical; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3, strong, .brand-mark { letter-spacing: -.025em; }
 h1, h2, h3 { font-family: 'Avenir Next', 'Noto Sans HK', system-ui, sans-serif; }
+:root[lang='en-GB'], :root[lang='en-GB'] :is(h1, h2, h3) { font-family: 'Avenir Next', system-ui, sans-serif; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
@@ -183,7 +184,8 @@ h1, h2, h3 { font-family: 'Avenir Next', 'Noto Sans HK', system-ui, sans-serif; 
 .form-success { background: var(--sage-soft); color: var(--sage-dark); }
 
 /* Login */
-.login-page { display: grid; min-height: 100vh; grid-template-columns: minmax(360px, .9fr) minmax(480px, 1.1fr); background: var(--paper); }
+.login-page { position: relative; display: grid; min-height: 100vh; grid-template-columns: minmax(360px, .9fr) minmax(480px, 1.1fr); background: var(--paper); }
+.login-language { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); z-index: 2; }
 .login-intro {
   position: relative;
   display: flex;
@@ -264,6 +266,10 @@ button.side-brand {
 .album-button img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .header-camera-button { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; padding: 0; border: 1px solid var(--control-border); border-radius: 50%; background: var(--card); color: var(--sage-dark); }
 .header-camera-button:hover { border-color: var(--accent-border); background: var(--sage-soft); }
+.language-switch { display: inline-grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; padding: 0; border: 1px solid var(--control-border); border-radius: 50%; background: var(--card); color: var(--sage-dark); font: inherit; }
+.language-switch > span { color: inherit; font-size: 13px; font-weight: 800; }
+.language-switch:hover { border-color: var(--accent-border); background: var(--sage-soft); }
+.mobile-language-bar { display: none; }
 .mobile-header-actions { display: flex; align-items: center; gap: 8px; }
 .mobile-page-header > div:first-child { min-width: 0; }
 .mobile-page-header > div:first-child h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1025,16 +1031,19 @@ button.side-brand {
   .login-help { color: var(--soft-muted); }
 
   .side-nav, .desktop-topbar { display: none; }
+  .mobile-language-bar { display: flex; min-height: 44px; align-items: center; justify-content: flex-end; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0; }
+  .mobile-language-bar ~ .main-content > .page { padding-top: 8px; }
   .app-content { margin-left: 0; }
   .main-content { padding: 0 0 calc(94px + env(safe-area-inset-bottom)); }
   .page { width: 100%; padding: 22px 17px 28px; }
   .page-header { align-items: flex-start; margin-bottom: 23px; }
   .page-header h1 { font-size: 29px; }
-  .mobile-page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 21px; }
+  .mobile-page-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 21px; }
   .mobile-page-header h1 { margin: 0; font-size: 25px; }
   .mobile-page-header .avatar-button { width: 39px; height: 39px; }
   .mobile-page-header .album-button { width: 41px; height: 41px; }
   .mobile-page-header .header-camera-button { width: 41px; height: 41px; }
+  .mobile-page-header .language-switch { width: 41px; height: 41px; }
 
   .bottom-nav {
     position: fixed;
@@ -1209,6 +1218,11 @@ button.side-brand {
   .login-card { padding: 25px 19px; }
   .mobile-brand { margin-bottom: 45px; }
   .page { padding-right: 14px; padding-left: 14px; }
+  .mobile-page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .mobile-page-header > div:first-child { display: contents; }
+  .mobile-page-header .eyebrow { grid-area: 1 / 1; margin: 0; }
+  .mobile-page-header .mobile-header-actions { grid-area: 1 / 2; }
+  .mobile-page-header > div:first-child h1 { grid-area: 2 / 1 / auto / -1; white-space: normal; overflow-wrap: anywhere; }
   .filter-scroller { margin-right: -14px; padding-right: 14px; }
   .baby-avatar { width: 63px; height: 63px; }
   .baby-hero-copy h2 { font-size: 20px; }

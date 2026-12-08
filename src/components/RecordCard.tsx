@@ -1,3 +1,5 @@
+import { useLanguage } from '../i18n/LanguageProvider';
+import { DEFAULT_LANGUAGE, translator, type Language } from '../i18n/locale';
 import type { BabyRecord, RecordType } from '../types';
 import { formatTime } from '../lib/date';
 import {
@@ -19,7 +21,8 @@ const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> 
   note: { label: '備註', icon: 'note', tone: 'sage' },
 };
 
-export function recordTitle(record: BabyRecord) {
+export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LANGUAGE) {
+  const t = translator(language);
   const details = record.details || {};
   if (record.type === 'feed') {
     const method = details.method === 'breast'
@@ -29,40 +32,41 @@ export function recordTitle(record: BabyRecord) {
         : details.method === 'expressed'
           ? '泵奶'
           : '餵奶';
-    const parts = [method];
+    const parts = [t(method)];
     if (details.method === 'breast') {
       const side = details.side === 'left' ? '左邊' : details.side === 'right' ? '右邊' : details.side === 'both' ? '兩邊' : '';
-      if (side) parts.push(side);
+      if (side) parts.push(t(side));
     }
     if (typeof details.amountMl === 'number') parts.push(`${details.amountMl} mL`);
-    if (typeof details.durationMinutes === 'number') parts.push(`${details.durationMinutes} 分鐘`);
+    if (typeof details.durationMinutes === 'number') parts.push(t('{0} 分鐘', details.durationMinutes));
     return parts.join(' · ');
   }
   if (record.type === 'nappy') {
-    return details.nappyType === 'both'
+    return t(details.nappyType === 'both'
       ? '濕片＋便便'
       : details.nappyType === 'dirty'
         ? '便便'
         : details.nappyType === 'wet'
           ? '濕片'
-          : '尿片';
+          : '尿片');
   }
   if (record.type === 'temperature') {
     const parts = [
       typeof details.valueCelsius === 'number' ? `${details.valueCelsius.toFixed(1)}°C` : '',
-      details.measurementSite,
+      details.measurementSite && t(details.measurementSite),
     ].filter(Boolean);
-    return parts.length ? parts.join(' · ') : '體溫';
+    return parts.length ? parts.join(' · ') : t('體溫');
   }
-  if (record.type === 'sleep') return typeof details.sleepMinutes === 'number' ? `瞓咗 ${details.sleepMinutes} 分鐘` : '睡眠';
+  if (record.type === 'sleep') return typeof details.sleepMinutes === 'number' ? t('瞓咗 {0} 分鐘', details.sleepMinutes) : t('睡眠');
   if (record.type === 'medicine') {
     const administration = details.concentration || !isRecordDraft(record)
-      ? formatMedicineAdministration(details)
+      ? formatMedicineAdministration(details, language)
       : '';
-    return [details.medicineName || '藥物', administration].filter(Boolean).join(' · ');
+    const name = details.medicineName || t('藥物');
+    return [record.id === 'demo-medicine-1' ? t(name) : name, administration].filter(Boolean).join(' · ');
   }
-  if (record.type === 'weight') return typeof details.weightKg === 'number' ? `${details.weightKg.toFixed(2)} kg` : '體重';
-  return details.note || '備註';
+  if (record.type === 'weight') return typeof details.weightKg === 'number' ? `${details.weightKg.toFixed(2)} kg` : t('體重');
+  return details.note || t('備註');
 }
 
 interface RecordCardProps {
@@ -73,11 +77,15 @@ interface RecordCardProps {
 }
 
 export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProps) {
+  const { language, t } = useLanguage();
   const item = meta[record.type] || meta.note;
+  const label = t(item.label);
   const details = record.details || {};
+  const demo = record.id.startsWith('demo-');
+  const author = record.createdByLabel || '家庭成員';
   const draft = isRecordDraft(record);
   const medicineConcentration = record.type === 'medicine'
-    ? formatMedicineConcentration(details)
+    ? formatMedicineConcentration(details, language)
     : '';
   const medicineActiveAmount = record.type === 'medicine'
     ? calculateStoredMedicineActiveAmount(details)
@@ -85,7 +93,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
   const medicineDetail = [
     medicineConcentration,
     medicineActiveAmount
-      ? `實際劑量：${formatMedicineNumber(medicineActiveAmount.amount)} ${medicineActiveAmount.unit}`
+      ? t('實際劑量：{0} {1}', formatMedicineNumber(medicineActiveAmount.amount), medicineActiveAmount.unit)
       : '',
   ].filter(Boolean).join(' · ');
   return (
@@ -98,28 +106,28 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
       <div className={`record-icon tone-${item.tone}`}><Icon name={item.icon} size={20} /></div>
       <div className="record-copy">
         <div className="record-heading">
-          <span>{item.label}</span><time>{formatTime(record.occurredAt)}</time>
+          <span>{label}</span><time>{formatTime(record.occurredAt)}</time>
         </div>
         <div className="record-title-row">
-          <strong>{recordTitle(record)}</strong>
-          {draft && <span className="record-draft-badge">待補資料</span>}
+          <strong>{recordTitle(record, language)}</strong>
+          {draft && <span className="record-draft-badge">{t('待補資料')}</span>}
         </div>
         {!compact && medicineDetail && <p>{medicineDetail}</p>}
         {!compact && record.type === 'nappy' && details.stoolColour && (
-          <p>便便顏色：{details.stoolColour}</p>
+          <p>{t('便便顏色：{0}', demo ? t(details.stoolColour) : details.stoolColour)}</p>
         )}
-        {!compact && record.type !== 'note' && details.note && <p>{details.note}</p>}
-        {!compact && <small>由 {record.createdByLabel || '家庭成員'} 記錄</small>}
+        {!compact && record.type !== 'note' && details.note && <p>{demo ? t(details.note) : details.note}</p>}
+        {!compact && <small>{t('由 {0} 記錄', demo || author === '家庭成員' ? t(author) : author)}</small>}
       </div>
       {(onEdit || onDelete) && (
         <div className="record-actions">
           {onEdit && (
-            <button type="button" className="icon-button record-edit" onClick={() => onEdit(record)} aria-label={`編輯 ${item.label} 紀錄`}>
+            <button type="button" className="icon-button record-edit" onClick={() => onEdit(record)} aria-label={t('編輯 {0} 紀錄', label)}>
               <Icon name="edit" size={18} />
             </button>
           )}
           {onDelete && (
-            <button type="button" className="icon-button record-delete" onClick={() => onDelete(record)} aria-label={`刪除 ${item.label} 紀錄`}>
+            <button type="button" className="icon-button record-delete" onClick={() => onDelete(record)} aria-label={t('刪除 {0} 紀錄', label)}>
               <Icon name="trash" size={18} />
             </button>
           )}

@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { getBlob, getBytes, getMetadata, ref as storageRef } from 'firebase/storage';
 import { storage } from '../lib/firebase';
@@ -14,6 +15,7 @@ interface PrivatePhotoImageProps {
 interface PhotoLoadFailure {
   short: string;
   detail: string;
+  code?: string;
 }
 
 const MAX_PRIVATE_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -46,11 +48,13 @@ function explainLoadFailure(error: unknown, downloadStarted: boolean): PhotoLoad
   }
   return {
     short: '載入失敗',
-    detail: code ? `Firebase 回傳：${code}` : '未能讀取相片，請檢查網絡後再試。',
+    detail: code ? 'Firebase 回傳：{0}' : '未能讀取相片，請檢查網絡後再試。',
+    code,
   };
 }
 
 export function PrivatePhotoImage({ photo, variant, alt, className = '' }: PrivatePhotoImageProps) {
+  const { t } = useLanguage();
   const directUrl = variant === 'thumbnail' ? photo.demoThumbnailUrl : photo.demoUrl;
   const path = variant === 'thumbnail' ? photo.thumbnailPath : photo.storagePath;
   const [url, setUrl] = useState(directUrl || '');
@@ -160,17 +164,15 @@ export function PrivatePhotoImage({ photo, variant, alt, className = '' }: Priva
   return (
     <span ref={holderRef} className={`private-photo ${failure ? 'failed' : ''} ${className}`.trim()}>
       {url ? <img src={url} alt={alt} onError={imageDecodeFailed} /> : failure ? (
-        <span className="photo-load-message" title={failure.detail} role={variant === 'full' ? 'alert' : undefined}>
+        <span className="photo-load-message" title={t(failure.detail, failure.code)} role={variant === 'full' ? 'alert' : undefined}>
           <Icon name="image" size={24} />
-          <span>{failure.short}</span>
+          <span>{t(failure.short)}</span>
           {variant === 'full' && (
-            <button type="button" className="photo-load-retry" onClick={() => setAttempt((current) => current + 1)}>
-              重新載入
-            </button>
+            <button type="button" className="photo-load-retry" onClick={() => setAttempt((current) => current + 1)}>{t('重新載入')}</button>
           )}
         </span>
       ) : (
-        <span className="photo-skeleton" aria-label="載入相片中" />
+        <span className="photo-skeleton" aria-label={t('載入相片中')} />
       )}
     </span>
   );

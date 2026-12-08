@@ -1,3 +1,5 @@
+import { DEFAULT_LANGUAGE, translator, type Language } from '../i18n/locale';
+
 const UK_TIME_ZONE = 'Europe/London';
 const ukTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: UK_TIME_ZONE,
@@ -16,8 +18,8 @@ export function formatTime(timestamp: number) {
   return ukTimeFormatter.format(timestamp);
 }
 
-export function formatLongDate(timestamp: number) {
-  return new Intl.DateTimeFormat('zh-HK', {
+export function formatLongDate(timestamp: number, language: Language = DEFAULT_LANGUAGE) {
+  return new Intl.DateTimeFormat(language, {
     timeZone: UK_TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
@@ -88,19 +90,20 @@ function calendarDayNumber(date: string) {
   return Math.floor(timestamp / 86_400_000);
 }
 
-export function describeAge(dateOfBirth?: string) {
-  if (!dateOfBirth) return '尚未設定出生日期';
+export function describeAge(dateOfBirth?: string, language: Language = DEFAULT_LANGUAGE) {
+  const t = translator(language);
+  if (!dateOfBirth) return t('尚未設定出生日期');
   const todayDay = calendarDayNumber(dateInputValue());
   const birthDay = calendarDayNumber(dateOfBirth);
-  if (!Number.isFinite(todayDay) || !Number.isFinite(birthDay)) return '出生日期未可用';
-  if (birthDay > todayDay) return '出生日期未可用';
+  if (!Number.isFinite(todayDay) || !Number.isFinite(birthDay)) return t('出生日期未可用');
+  if (birthDay > todayDay) return t('出生日期未可用');
   const days = todayDay - birthDay;
-  if (days === 0) return '出生第 1 日';
-  if (days < 14) return `出生第 ${days + 1} 日`;
-  if (days < 56) return `${Math.floor(days / 7)} 週 ${days % 7} 日`;
+  if (days === 0) return t('出生第 1 日');
+  if (days < 14) return t('出生第 {0} 日', days + 1);
+  if (days < 56) return t('{0} 週 {1} 日', Math.floor(days / 7), days % 7);
   const months = Math.floor(days / 30.4375);
   const remainingDays = Math.max(0, Math.round(days - months * 30.4375));
-  return `${months} 個月 ${remainingDays} 日`;
+  return t('{0} 個月 {1} 日', months, remainingDays);
 }
 
 export function ageInDays(dateOfBirth?: string) {

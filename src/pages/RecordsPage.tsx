@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
@@ -29,6 +30,7 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
 ];
 
 export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onEdit, onDelete }: RecordsPageProps) {
+  const { language, t } = useLanguage();
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -54,7 +56,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   }, [filtered]);
   const yesterdayDate = dateInputValue(startOfUkDay(-1));
   const activeDateLabel = filter.date
-    ? `${filter.date === yesterdayDate ? '昨日 · ' : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'))}`
+    ? `${filter.date === yesterdayDate ? t('昨日 · ') : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'), language)}`
     : '';
   const hasActiveFilter = filter.type !== 'all' || filter.date !== null;
 
@@ -74,18 +76,18 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   return (
     <div className="page records-page">
       <header className="page-header">
-        <div><p className="eyebrow">FAMILY LOG</p><h1>日常紀錄</h1><p>所有照顧者輸入會按時間排列。</p></div>
-        <button className="primary-button desktop-action" onClick={onAdd}><Icon name="plus" size={18} />新增紀錄</button>
+        <div><p className="eyebrow">FAMILY LOG</p><h1>{t('日常紀錄')}</h1><p>{t('所有照顧者輸入會按時間排列。')}</p></div>
+        <button className="primary-button desktop-action" onClick={onAdd}><Icon name="plus" size={18} />{t('新增紀錄')}</button>
       </header>
 
-      <div className="filter-scroller" role="group" aria-label="篩選紀錄">
-        {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => onFilterChange({ ...filter, type: item.value })}>{item.label}</button>)}
+      <div className="filter-scroller" role="group" aria-label={t('篩選紀錄')}>
+        {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => onFilterChange({ ...filter, type: item.value })}>{t(item.label)}</button>)}
       </div>
 
       {filter.date && (
-        <div className="active-date-filter" data-testid="records-date-filter" data-date={filter.date} aria-label="已套用日期篩選">
-          <span role="status"><Icon name="calendar" size={17} /><span><small>只顯示</small><strong>{activeDateLabel}</strong></span></span>
-          <button type="button" onClick={() => onFilterChange({ ...filter, date: null })}>清除日期</button>
+        <div className="active-date-filter" data-testid="records-date-filter" data-date={filter.date} aria-label={t('已套用日期篩選')}>
+          <span role="status"><Icon name="calendar" size={17} /><span><small>{t('只顯示')}</small><strong>{activeDateLabel}</strong></span></span>
+          <button type="button" onClick={() => onFilterChange({ ...filter, date: null })}>{t('清除日期')}</button>
         </div>
       )}
 
@@ -95,7 +97,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
 
       {grouped.length ? grouped.map(([date, items]) => (
         <section className="record-day" key={date} data-date={date}>
-          <div className="day-heading"><h2>{date === dateInputValue() ? '今日' : date === yesterdayDate ? '昨日' : formatLongDate(inputsToTimestamp(date, '12:00'))}</h2><span>{items.length} 項</span></div>
+          <div className="day-heading"><h2>{date === dateInputValue() ? t('今日') : date === yesterdayDate ? t('昨日') : formatLongDate(inputsToTimestamp(date, '12:00'), language)}</h2><span>{t('{0} 項', items.length)}</span></div>
           <div className="record-list">{items.map((record) => {
             const canManage = canManageAll || record.createdBy === currentUserId;
             return (
@@ -109,15 +111,15 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
           })}</div>
         </section>
       )) : (
-        <div className="large-empty"><span className="large-empty-icon"><Icon name="records" size={30} /></span><h2>未有相關紀錄</h2><p>{hasActiveFilter ? '呢個篩選暫時未有紀錄，可以清除篩選再睇全部。' : '新增紀錄後，所有家庭成員都可以喺呢度睇到。'}</p><button className="primary-button" onClick={hasActiveFilter ? () => onFilterChange({ type: 'all', date: null }) : onAdd}>{hasActiveFilter ? '清除篩選' : '記低第一項'}</button></div>
+        <div className="large-empty"><span className="large-empty-icon"><Icon name="records" size={30} /></span><h2>{t('未有相關紀錄')}</h2><p>{hasActiveFilter ? t('呢個篩選暫時未有紀錄，可以清除篩選再睇全部。') : t('新增紀錄後，所有家庭成員都可以喺呢度睇到。')}</p><button className="primary-button" onClick={hasActiveFilter ? () => onFilterChange({ type: 'all', date: null }) : onAdd}>{hasActiveFilter ? t('清除篩選') : t('記低第一項')}</button></div>
       )}
 
       {deleting && (
         <div className="modal-backdrop delete-backdrop" role="presentation">
-          <section ref={deleteDialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-label="確認刪除紀錄">
-            <span className="confirm-icon"><Icon name="trash" /></span><h2>刪除呢項紀錄？</h2><p>刪除後無法復原。如果只係時間或內容錯誤，可以取消後使用編輯。</p>
-            {deleteError && <div className="form-error delete-error" role="alert">{deleteError}</div>}
-            <div className="confirm-actions"><button className="secondary-button" onClick={closeDeleteDialog} disabled={deleteBusy}>取消</button><button className="danger-button" onClick={confirmDelete} disabled={deleteBusy}>{deleteBusy ? '刪除中…' : '確認刪除'}</button></div>
+          <section ref={deleteDialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-label={t('確認刪除紀錄')}>
+            <span className="confirm-icon"><Icon name="trash" /></span><h2>{t('刪除呢項紀錄？')}</h2><p>{t('刪除後無法復原。如果只係時間或內容錯誤，可以取消後使用編輯。')}</p>
+            {deleteError && <div className="form-error delete-error" role="alert">{t(deleteError)}</div>}
+            <div className="confirm-actions"><button className="secondary-button" onClick={closeDeleteDialog} disabled={deleteBusy}>{t('取消')}</button><button className="danger-button" onClick={confirmDelete} disabled={deleteBusy}>{deleteBusy ? t('刪除中…') : t('確認刪除')}</button></div>
           </section>
         </div>
       )}
