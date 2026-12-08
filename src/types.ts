@@ -1,4 +1,4 @@
-export type ViewKey = 'today' | 'records' | 'guide' | 'calendar' | 'photos' | 'settings';
+export type ViewKey = 'today' | 'records' | 'guide' | 'calendar' | 'photos' | 'profile' | 'settings';
 
 export type RecordType = 'feed' | 'nappy' | 'temperature' | 'sleep' | 'medicine' | 'weight' | 'note';
 

@@ -13,6 +13,7 @@ import { TodayPage } from './pages/TodayPage';
 const RecordsPage = lazy(() => import('./pages/RecordsPage').then((module) => ({ default: module.RecordsPage })));
 const GuidePageView = lazy(() => import('./pages/GuidePage').then((module) => ({ default: module.GuidePageView })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })));
+const BabyProfilePage = lazy(() => import('./pages/BabyProfilePage').then((module) => ({ default: module.BabyProfilePage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const PhotosPage = lazy(() => import('./pages/PhotosPage').then((module) => ({ default: module.PhotosPage })));
 
@@ -23,7 +24,7 @@ export default function App() {
   const isOwner = useOwnerRole(authState.user, authState.isDemo);
   const previewParams = new URLSearchParams(window.location.search);
   const previewView = previewParams.get('view');
-  const allowedViews: ViewKey[] = ['today', 'records', 'guide', 'calendar', 'photos', 'settings'];
+  const allowedViews: ViewKey[] = ['today', 'records', 'guide', 'calendar', 'photos', 'profile', 'settings'];
   const [view, setView] = useState<ViewKey>(
     import.meta.env.DEV && allowedViews.includes(previewView as ViewKey) ? (previewView as ViewKey) : 'today',
   );
@@ -113,7 +114,7 @@ export default function App() {
             <div className="content-loading"><span /><p>載入家庭資料…</p></div>
           ) : (
             <Suspense fallback={<div className="content-loading page-loading"><span /><p>載入頁面…</p></div>}>
-              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
+              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
               {view === 'records' && <RecordsPage records={data.records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onEdit={openEditRecord} onDelete={data.deleteRecord} />}
               {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
               {view === 'calendar' && (
@@ -131,6 +132,7 @@ export default function App() {
                 />
               )}
               {view === 'photos' && <PhotosPage photos={album.photos} loading={album.loading} error={album.error} onAdd={album.addPhoto} onDelete={album.deletePhoto} onUpdate={album.updatePhoto} initialFile={cameraFile} onInitialFileConsumed={consumeCameraFile} />}
+              {view === 'profile' && <BabyProfilePage profile={data.profile} onBack={() => changeView('today')} />}
               {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
             </Suspense>
           )}

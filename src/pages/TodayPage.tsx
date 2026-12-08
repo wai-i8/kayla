@@ -15,6 +15,7 @@ interface TodayPageProps {
   onOpenGuide: (sectionId?: string) => void;
   onOpenPhotos: () => void;
   onQuickCamera: () => void;
+  onOpenProfile: () => void;
   onOpenSettings: () => void;
   onSaveProfile: (profile: BabyProfile) => Promise<void>;
 }
@@ -69,7 +70,7 @@ function formatSleep(minutes: number | undefined) {
   return remainder ? `${hours}時${remainder}分` : `${hours}小時`;
 }
 
-export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenSettings }: TodayPageProps) {
+export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
   const now = Date.now();
   const yesterdayStart = startOfUkDay(-1, now);
   const yesterdayDate = dateInputValue(yesterdayStart);
@@ -120,7 +121,7 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
               <h2>{describeAge(profile.dateOfBirth)}</h2>
               <p>{today.records.length ? `今日已經有 ${today.records.length} 項紀錄` : '今日未有紀錄，慢慢嚟。'}</p>
             </div>
-            <button type="button" className="baby-hero-settings" onClick={onOpenSettings} aria-label="開啟 BB 資料設定" />
+            <button type="button" className="baby-hero-profile" onClick={onOpenProfile} aria-label="查看 BB 資料" />
             <button type="button" className="hero-add" onClick={onAdd}><Icon name="plus" size={19} />記一筆</button>
           </section>
 

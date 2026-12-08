@@ -251,9 +251,9 @@ button.side-brand {
 .baby-hero-copy { position: relative; z-index: 1; flex: 1; }
 .baby-hero-copy h2 { margin: 0 0 5px; font-size: 29px; }
 .baby-hero-copy p:last-child { margin: 0; color: #587168; font-size: 13px; }
-.baby-hero-settings { position: absolute; z-index: 2; inset: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; }
-.baby-hero-settings:hover { background: rgba(66,109,94,.05); }
-.baby-hero-settings:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: -4px; }
+.baby-hero-profile { position: absolute; z-index: 2; inset: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.baby-hero-profile:hover { background: rgba(66,109,94,.05); }
+.baby-hero-profile:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: -4px; }
 .hero-add { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 15px; border: 1px solid rgba(64,101,88,.2); border-radius: 11px; background: rgba(255,255,255,.65); color: var(--sage-dark); font-size: 12px; font-weight: 700; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin-bottom: 16px; }
 .stat-card { width: 100%; min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius-md); appearance: none; background: var(--card); text-align: left; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
@@ -892,9 +892,15 @@ button.side-brand {
 .profile-fields { display: grid; min-width: 0; gap: 16px; margin: 0; padding: 0; border: 0; }
 .profile-fields:disabled { opacity: .72; }
 .profile-section { display: grid; min-width: 0; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-.profile-section h3 { margin: 0; font-size: 15px; }
+.profile-section > :is(h2, h3) { margin: 0; font-size: 15px; }
 .profile-section .field { min-width: 0; align-content: start; }
 .profile-section select { padding-right: 34px; text-overflow: ellipsis; }
+.baby-profile-page { max-width: 720px; }
+.baby-profile-page .page-header { align-items: center; }
+.baby-profile-page .page-header h1 { margin: 0; }
+.profile-value { display: grid; min-width: 0; align-content: start; gap: 5px; }
+.profile-value span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.profile-value strong { font-size: 15px; font-weight: 600; letter-spacing: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
 .read-only-notice { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 10px; background: var(--blue-soft); color: #4b6e7e; font-size: 10px; line-height: 1.6; }
 .read-only-notice svg { flex: 0 0 auto; margin-top: 1px; }
 .settings-side { display: grid; gap: 15px; }
