@@ -120,7 +120,8 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
               <h2>{describeAge(profile.dateOfBirth)}</h2>
               <p>{today.records.length ? `今日已經有 ${today.records.length} 項紀錄` : '今日未有紀錄，慢慢嚟。'}</p>
             </div>
-            <button className="hero-add" onClick={onAdd}><Icon name="plus" size={19} />記一筆</button>
+            <button type="button" className="baby-hero-settings" onClick={onOpenSettings} aria-label="開啟 BB 資料設定" />
+            <button type="button" className="hero-add" onClick={onAdd}><Icon name="plus" size={19} />記一筆</button>
           </section>
 
           <section className="stat-grid" aria-label="今日摘要；選擇類型查看紀錄">

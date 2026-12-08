@@ -251,7 +251,10 @@ button.side-brand {
 .baby-hero-copy { position: relative; z-index: 1; flex: 1; }
 .baby-hero-copy h2 { margin: 0 0 5px; font-size: 29px; }
 .baby-hero-copy p:last-child { margin: 0; color: #587168; font-size: 13px; }
-.hero-add { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 10px 15px; border: 1px solid rgba(64,101,88,.2); border-radius: 11px; background: rgba(255,255,255,.65); color: var(--sage-dark); font-size: 12px; font-weight: 700; }
+.baby-hero-settings { position: absolute; z-index: 2; inset: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.baby-hero-settings:hover { background: rgba(66,109,94,.05); }
+.baby-hero-settings:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: -4px; }
+.hero-add { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 15px; border: 1px solid rgba(64,101,88,.2); border-radius: 11px; background: rgba(255,255,255,.65); color: var(--sage-dark); font-size: 12px; font-weight: 700; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin-bottom: 16px; }
 .stat-card { width: 100%; min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius-md); appearance: none; background: var(--card); text-align: left; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
 .stat-card:hover { border-color: #cbd8d2; box-shadow: 0 8px 24px rgba(35, 52, 47, .07); transform: translateY(-1px); }
