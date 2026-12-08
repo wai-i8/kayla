@@ -350,8 +350,11 @@ export function useKaylaData(user: AuthUser | null) {
         ...nextProfile,
         name: nextProfile.name.trim(),
         timeOfBirth: nextProfile.timeOfBirth?.trim() || undefined,
+        birthPlace: nextProfile.birthPlace?.trim() || undefined,
         feedingMethod: nextProfile.feedingMethod || undefined,
         gpName: nextProfile.gpName?.trim() || undefined,
+        healthVisitor: nextProfile.healthVisitor?.trim() || undefined,
+        allergies: nextProfile.allergies?.trim() || undefined,
         notes: nextProfile.notes?.trim() || undefined,
         updatedAt: Date.now(),
       });

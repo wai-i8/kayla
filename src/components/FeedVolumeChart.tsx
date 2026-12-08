@@ -2,8 +2,8 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { BabyRecord } from '../types';
 import { dateInputValue, formatTime } from '../lib/date';
-import { buildFeedDurationSeries, earliestFeedDate, getFeedDateRange, getFeedMeals } from '../lib/feedDuration';
-import type { FeedDateRange, FeedDurationPoint, FeedGrouping, FeedPeriod } from '../lib/feedDuration';
+import { buildFeedVolumeSeries, earliestFeedDate, getFeedDateRange, getFeedMeals } from '../lib/feedVolume';
+import type { FeedDateRange, FeedGrouping, FeedPeriod, FeedVolumePoint } from '../lib/feedVolume';
 import { Icon } from './Icon';
 
 const periods: Array<[FeedPeriod, string]> = [
@@ -27,28 +27,28 @@ function shortDate(date: string) {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-function makePlot(points: FeedDurationPoint[], width: number, grouping: FeedGrouping) {
+function makePlot(points: FeedVolumePoint[], width: number, grouping: FeedGrouping) {
   const isMeal = grouping === 'meal';
   const showMealDates = isMeal && points[0].start !== points[points.length - 1].start;
   const height = width < 480 ? 196 : 234;
   const top = 25;
   const bottom = height - (showMealDates ? 48 : 29);
-  const maximum = points.reduce((largest, point) => Math.max(largest, point.seconds ?? 0), 0);
+  const maximum = points.reduce((largest, point) => Math.max(largest, point.amountMl ?? 0), 0);
   const magnitude = Math.max(1, 10 ** Math.floor(Math.log10(maximum / 4)));
   const step = Math.ceil(([1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= maximum / 4) ?? 10) * magnitude);
   const left = Math.max(42, numbers.format(step * 4).length * 7 + 12);
   const right = width - (grouping === 'month' ? 26 : 20);
   const last = points.length - 1;
   const x = (index: number) => last ? left + (right - left) * index / last : (left + right) / 2;
-  const y = (seconds: number) => bottom - (bottom - top) * seconds / (step * 4);
+  const y = (amountMl: number) => bottom - (bottom - top) * amountMl / (step * 4);
   const tickCount = Math.min(last + 1, 7, Math.floor((right - left) / (grouping === 'month' ? 76 : 61)) + 1);
   const xTicks = Array.from({ length: tickCount }, (_, index) => tickCount === 1 ? 0 : Math.round(last * index / (tickCount - 1)));
   const yTicks = Array.from({ length: 5 }, (_, index) => step * index);
 
   const runs: Array<Array<{ x: number; y: number }>> = [];
   let run: (typeof runs)[number] | undefined;
-  points.forEach(({ seconds }, index) => {
-    if (seconds === null) {
+  points.forEach(({ amountMl }, index) => {
+    if (amountMl === null) {
       run = undefined;
       return;
     }
@@ -56,7 +56,7 @@ function makePlot(points: FeedDurationPoint[], width: number, grouping: FeedGrou
       run = [];
       runs.push(run);
     }
-    run.push({ x: x(index), y: y(seconds) });
+    run.push({ x: x(index), y: y(amountMl) });
   });
 
   const areas: string[] = [];
@@ -73,7 +73,7 @@ function makePlot(points: FeedDurationPoint[], width: number, grouping: FeedGrou
   return { height, top, bottom, left, right, x, y, xTicks, yTicks, showMealDates, areas: areas.join(' '), lines: lines.join(' '), dots };
 }
 
-function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; grouping: FeedGrouping }) {
+function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping: FeedGrouping }) {
   const gradientId = useId();
   const chart = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(300);
@@ -91,7 +91,7 @@ function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; group
 
   const plot = useMemo(() => makePlot(points, width, grouping), [points, width, grouping]);
   const last = points.length - 1;
-  const latest = points.reduce((index, point, current) => point.seconds === null ? index : current, 0);
+  const latest = points.reduce((index, point, current) => point.amountMl === null ? index : current, 0);
   const activeIndex = selected === null ? latest : Math.min(selected, last);
   const active = points[activeIndex];
   const activeX = plot.x(activeIndex);
@@ -111,7 +111,7 @@ function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; group
 
   return (
     <>
-      <div ref={chart} className="feed-duration-plot" role="group" tabIndex={0} onKeyDown={selectWithKeyboard} aria-label="餵奶時間折線圖。用左右方向鍵逐點查看。">
+      <div ref={chart} className="feed-volume-plot" role="group" tabIndex={0} onKeyDown={selectWithKeyboard} aria-label="奶量折線圖。用左右方向鍵逐點查看。">
         <svg
           viewBox={`0 0 ${width} ${plot.height}`}
           aria-hidden="true"
@@ -124,10 +124,10 @@ function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; group
               <stop offset="1" stopColor="var(--sage)" stopOpacity=".04" />
             </linearGradient>
           </defs>
-          <text x="2" y="10">秒</text>
+          <text x="2" y="10">mL</text>
           {plot.yTicks.map((tick) => (
             <g key={tick}>
-              <line className="feed-duration-grid" x1={plot.left} x2={plot.right} y1={plot.y(tick)} y2={plot.y(tick)} />
+              <line className="feed-volume-grid" x1={plot.left} x2={plot.right} y1={plot.y(tick)} y2={plot.y(tick)} />
               <text x={plot.left - 9} y={plot.y(tick)} textAnchor="end" dominantBaseline="middle">{numbers.format(tick)}</text>
             </g>
           ))}
@@ -143,18 +143,18 @@ function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; group
             );
           })}
           <path d={plot.areas} fill={`url(#${gradientId})`} />
-          <path className="feed-duration-line" d={plot.lines} />
-          {plot.dots.map((dot, index) => <circle className="feed-duration-dot" key={index} cx={dot.x} cy={dot.y} r="3" />)}
-          <line className="feed-duration-crosshair" x1={activeX} x2={activeX} y1={plot.top} y2={plot.bottom} />
-          {active.seconds !== null && <circle className="feed-duration-marker" cx={activeX} cy={plot.y(active.seconds)} r="5" />}
+          <path className="feed-volume-line" d={plot.lines} />
+          {plot.dots.map((dot, index) => <circle className="feed-volume-dot" key={index} cx={dot.x} cy={dot.y} r="3" />)}
+          <line className="feed-volume-crosshair" x1={activeX} x2={activeX} y1={plot.top} y2={plot.bottom} />
+          {active.amountMl !== null && <circle className="feed-volume-marker" cx={activeX} cy={plot.y(active.amountMl)} r="5" />}
         </svg>
       </div>
-      <div className="feed-duration-reading" aria-live="polite" aria-atomic="true">
+      <div className="feed-volume-reading" aria-live="polite" aria-atomic="true">
         <span>{rangeLabel(active)}{active.occurredAt !== undefined && ` · ${formatTime(active.occurredAt)}`}</span>
-        {active.seconds === null ? <span>未有填時間</span> : (
+        {active.amountMl === null ? <span>未有填奶量</span> : (
           <span>
-            <strong>{numbers.format(active.seconds)} 秒</strong>
-            {grouping !== 'meal' && <small>{active.timedMeals} 餐有填時間</small>}
+            <strong>{numbers.format(active.amountMl)} mL</strong>
+            {grouping !== 'meal' && <small>{active.measuredMeals} 餐有填奶量</small>}
           </span>
         )}
       </div>
@@ -162,7 +162,7 @@ function DurationPlot({ points, grouping }: { points: FeedDurationPoint[]; group
   );
 }
 
-export function FeedDurationChart({ records, initialDate }: { records: BabyRecord[]; initialDate: string | null }) {
+export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[]; initialDate: string | null }) {
   const titleId = useId();
   const today = dateInputValue();
   const [period, setPeriod] = useState<FeedPeriod>(initialDate ? 'date' : '7days');
@@ -171,33 +171,33 @@ export function FeedDurationChart({ records, initialDate }: { records: BabyRecor
   const [custom, setCustom] = useState<FeedDateRange>({ start: initialDate ?? today, end: today });
   const meals = useMemo(() => getFeedMeals(records), [records]);
   const range = getFeedDateRange(period, today, period === 'date' ? { start: specifiedDate, end: specifiedDate } : custom, meals[0]?.date);
-  const points = range ? buildFeedDurationSeries(meals, range, grouping) : [];
-  const total = points.reduce((sum, point) => sum + (point.seconds ?? 0), 0);
+  const points = range ? buildFeedVolumeSeries(meals, range, grouping) : [];
+  const total = points.reduce((sum, point) => sum + (point.amountMl ?? 0), 0);
 
   return (
-    <section className="feed-duration-card" aria-labelledby={titleId}>
-      <header className="feed-duration-header">
-        <div className="feed-duration-title">
+    <section className="feed-volume-card" aria-labelledby={titleId}>
+      <header className="feed-volume-header">
+        <div className="feed-volume-title">
           <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
           <div>
-            <h2 id={titleId}>餵奶時間走勢</h2>
+            <h2 id={titleId}>奶量走勢</h2>
             {range && <p>{rangeLabel(range)}</p>}
           </div>
         </div>
-        <div className="feed-duration-total">
+        <div className="feed-volume-total">
           <span>時段總計</span>
-          {total > 0 ? <strong>{numbers.format(total)} <small>秒</small></strong> : <strong>—</strong>}
+          {total > 0 ? <strong>{numbers.format(total)} <small>mL</small></strong> : <strong>—</strong>}
         </div>
       </header>
 
-      <div className="feed-duration-periods" role="group" aria-label="圖表日期範圍">
+      <div className="feed-volume-periods" role="group" aria-label="圖表日期範圍">
         {periods.map(([value, label]) => (
           <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>
         ))}
       </div>
 
       {period === 'date' && (
-        <div className="feed-duration-dates">
+        <div className="feed-volume-dates">
           <label className="field">
             <span>指定日期</span>
             <input type="date" min={earliestFeedDate} max={today} value={specifiedDate} onChange={(event) => setSpecifiedDate(event.target.value)} />
@@ -205,7 +205,7 @@ export function FeedDurationChart({ records, initialDate }: { records: BabyRecor
         </div>
       )}
       {period === 'custom' && (
-        <div className="feed-duration-dates">
+        <div className="feed-volume-dates">
           <label className="field">
             <span>開始日期</span>
             <input type="date" min={earliestFeedDate} max={today} value={custom.start} onChange={(event) => setCustom({ ...custom, start: event.target.value })} />
@@ -217,7 +217,7 @@ export function FeedDurationChart({ records, initialDate }: { records: BabyRecor
         </div>
       )}
 
-      <div className="feed-duration-grouping">
+      <div className="feed-volume-grouping">
         <span>每點代表</span>
         <div className="segmented" role="group" aria-label="每點代表">
           {groupings.map(([value, label]) => (
@@ -227,10 +227,10 @@ export function FeedDurationChart({ records, initialDate }: { records: BabyRecor
       </div>
 
       {range && total > 0 ? (
-        <DurationPlot key={`${grouping}-${period}-${range.start}-${range.end}`} points={points} grouping={grouping} />
+        <VolumePlot key={`${grouping}-${period}-${range.start}-${range.end}`} points={points} grouping={grouping} />
       ) : (
-        <p className="feed-duration-empty" role="status">
-          {range ? '呢個時段未有填餵奶時間嘅紀錄。' : period === 'date' ? '請揀有效嘅日期。' : '請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。'}
+        <p className="feed-volume-empty" role="status">
+          {range ? '呢個時段未有填奶量嘅紀錄。' : period === 'date' ? '請揀有效嘅日期。' : '請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。'}
         </p>
       )}
     </section>

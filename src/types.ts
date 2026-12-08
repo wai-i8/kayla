@@ -62,9 +62,17 @@ export interface BabyProfile {
   timeOfBirth?: string;
   gestationalWeeks?: number;
   birthWeightKg?: number;
+  birthLengthCm?: number;
+  birthHeadCircumferenceCm?: number;
+  birthPlace?: string;
+  birthPresentation?: 'head-first' | 'breech' | 'transverse' | 'other';
+  deliveryMethod?: 'vaginal' | 'assisted-vaginal' | 'caesarean';
+  bloodType?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
   feedingMethod?: 'breast' | 'formula' | 'mixed' | '';
   events?: BabyEvents;
   gpName?: string;
+  healthVisitor?: string;
+  allergies?: string;
   notes?: string;
   updatedAt?: number;
 }

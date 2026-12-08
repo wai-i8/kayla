@@ -3,7 +3,7 @@ import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
-import { FeedDurationChart } from '../components/FeedDurationChart';
+import { FeedVolumeChart } from '../components/FeedVolumeChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface RecordsPageProps {
@@ -90,7 +90,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
       )}
 
       {(filter.type === 'all' || filter.type === 'feed') && (
-        <FeedDurationChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
+        <FeedVolumeChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
       )}
 
       {grouped.length ? grouped.map(([date, items]) => (
