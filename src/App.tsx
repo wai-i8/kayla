@@ -3,6 +3,7 @@ import { useAuth } from './hooks/useAuth';
 import { useKaylaData } from './hooks/useKaylaData';
 import { useKaylaPhotos } from './hooks/useKaylaPhotos';
 import { useOwnerRole } from './hooks/useOwnerRole';
+import { applyTheme, getTheme, type Theme } from './lib/theme';
 import type { BabyRecord, RecordFilter, ViewKey } from './types';
 import { LoginScreen } from './components/LoginScreen';
 import { BottomNavigation, SideNavigation } from './components/Navigation';
@@ -18,6 +19,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const PhotosPage = lazy(() => import('./pages/PhotosPage').then((module) => ({ default: module.PhotosPage })));
 
 export default function App() {
+  const [theme, setTheme] = useState(getTheme);
   const authState = useAuth();
   const data = useKaylaData(authState.user);
   const album = useKaylaPhotos(authState.user);
@@ -37,6 +39,11 @@ export default function App() {
   const [guidePageKey, setGuidePageKey] = useState(0);
   const [cameraFile, setCameraFile] = useState<File | null>(null);
   const quickCameraInput = useRef<HTMLInputElement>(null);
+
+  const changeTheme = (nextTheme: Theme) => {
+    applyTheme(nextTheme);
+    setTheme(nextTheme);
+  };
 
   const openQuickCamera = () => {
     if (quickCameraInput.current) quickCameraInput.current.value = '';
@@ -133,7 +140,7 @@ export default function App() {
               )}
               {view === 'photos' && <PhotosPage photos={album.photos} loading={album.loading} error={album.error} onAdd={album.addPhoto} onDelete={album.deletePhoto} onUpdate={album.updatePhoto} initialFile={cameraFile} onInitialFileConsumed={consumeCameraFile} />}
               {view === 'profile' && <BabyProfilePage profile={data.profile} onBack={() => changeView('today')} />}
-              {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
+              {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} theme={theme} onThemeChange={changeTheme} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
             </Suspense>
           )}
         </main>

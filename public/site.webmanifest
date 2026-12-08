@@ -7,8 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f5ee",
-  "theme_color": "#20312e",
+  "background_color": "#141c19",
+  "theme_color": "#141c19",
   "icons": [
     {
       "src": "kayla-icon-any-v2-192.png",

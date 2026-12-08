@@ -3,12 +3,15 @@ import type { AuthUser, BabyProfile } from '../types';
 import { BabyProfileFields } from '../components/BabyProfileFields';
 import { Icon } from '../components/Icon';
 import { dateInputValue } from '../lib/date';
+import type { Theme } from '../lib/theme';
 
 interface SettingsPageProps {
   user: AuthUser;
   profile: BabyProfile | null;
   isDemo: boolean;
   canEditProfile: boolean;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
   onSaveProfile: (profile: BabyProfile) => Promise<void>;
   onLogout: () => Promise<void>;
 }
@@ -23,7 +26,7 @@ const emptyProfile: BabyProfile = {
   notes: '',
 };
 
-export function SettingsPage({ user, profile, isDemo, canEditProfile, onSaveProfile, onLogout }: SettingsPageProps) {
+export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onThemeChange, onSaveProfile, onLogout }: SettingsPageProps) {
   const [form, setForm] = useState<BabyProfile>(profile || emptyProfile);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -60,9 +63,27 @@ export function SettingsPage({ user, profile, isDemo, canEditProfile, onSaveProf
 
   return (
     <div className="page settings-page">
-      <header className="page-header"><div><p className="eyebrow">FAMILY SPACE</p><h1>設定</h1><p>管理 BB 基本資料同目前登入帳戶。</p></div></header>
+      <header className="page-header"><div><p className="eyebrow">FAMILY SPACE</p><h1>設定</h1><p>管理網站外觀、BB 基本資料同登入帳戶。</p></div></header>
 
       <div className="settings-layout">
+        <section className="settings-card theme-card" aria-labelledby="theme-heading">
+          <div className="settings-card-heading">
+            <span className="settings-icon"><Icon name="moon" /></span>
+            <div><h2 id="theme-heading">外觀</h2><p>主題選擇會儲存喺呢個瀏覽器。</p></div>
+          </div>
+          <fieldset className="theme-options">
+            <legend className="sr-only">網站主題</legend>
+            <label>
+              <input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => onThemeChange('dark')} />
+              深色
+            </label>
+            <label>
+              <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => onThemeChange('light')} />
+              淺色
+            </label>
+          </fieldset>
+        </section>
+
         <form className="settings-card profile-form" onSubmit={submit}>
           <div className="settings-card-heading"><span className="settings-icon"><Icon name="user" /></span><div><h2>BB 基本資料</h2><p>出生日期會用嚟計算日齡同疫苗參考日期。填咗名稱同出生日期就可以儲存，其他欄位可以留空。</p></div></div>
           {!canEditProfile && <div className="read-only-notice"><Icon name="shield" size={18} />屋企人帳戶可以查看資料，但 BB 基本資料只可以由主要帳戶修改。</div>}
