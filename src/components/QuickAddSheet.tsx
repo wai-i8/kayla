@@ -480,9 +480,9 @@ export function QuickAddSheet({
                   onSelect={(option) => setTemperature(String(option.value))}
                   onDelete={onDeleteQuickOption}
                 >
-                  <label className="field"><span>{t('體溫（°C）')}</span><input type="number" inputMode="decimal" min="30" max="45" step="0.1" value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="36.8" /></label>
+                  <label className="field record-compact-field"><span>{t('體溫（°C）')}</span><input type="number" inputMode="decimal" min="30" max="45" step="0.1" value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="36.8" /></label>
                 </RememberedField>
-                <label className="field"><span>{t('量度位置')}</span><select value={measurementSite} onChange={(event) => setMeasurementSite(event.target.value)}><option value="">{t('未填')}</option><option value="腋下">{t('腋下')}</option><option value="耳探">{t('耳探')}</option><option value="其他">{t('其他')}</option></select></label>
+                <label className="field record-compact-field"><span>{t('量度位置')}</span><select value={measurementSite} onChange={(event) => setMeasurementSite(event.target.value)}><option value="">{t('未填')}</option><option value="腋下">{t('腋下')}</option><option value="耳探">{t('耳探')}</option><option value="其他">{t('其他')}</option></select></label>
               </div>
             )}
 
@@ -579,7 +579,7 @@ export function QuickAddSheet({
                 onSelect={(option) => setWeightKg(String(option.value))}
                 onDelete={onDeleteQuickOption}
               >
-                <label className="field"><span>{t('體重（kg）')}</span><input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={weightKg} onChange={(event) => setWeightKg(event.target.value)} placeholder={t('例如 3.65')} /></label>
+                <label className="field record-compact-field"><span>{t('體重（kg）')}</span><input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={weightKg} onChange={(event) => setWeightKg(event.target.value)} placeholder={t('例如 3.65')} /></label>
               </RememberedField>
             )}
 
