@@ -779,20 +779,22 @@ button.side-brand {
 .record-form { --record-number-width: 6.5rem; display: grid; gap: 10px; }
 .step-field { min-width: 0; }
 .record-form .field { min-width: 0; grid-template-columns: fit-content(45%) minmax(0, 1fr); align-items: center; gap: 8px; }
-.record-form :is(.step-field, .record-compact-field) { grid-template-columns: fit-content(45%) minmax(0, max-content); justify-content: center; }
+.record-form :is(.step-field, .record-compact-field) { grid-template-columns: fit-content(45%) minmax(0, max-content); justify-content: start; }
 .record-form .field :is(input, select, textarea) { min-width: 0; min-height: 44px; padding: 8px 10px; }
 .record-form .field > input[type='number'] { width: var(--record-number-width); max-width: 100%; text-align: center; }
 .record-form .field > input:not([type]) { max-width: 22rem; }
 .record-form .field select { max-width: 9rem; padding-inline-end: 27px; background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; text-align: center; text-overflow: ellipsis; }
 .record-form .step-control { width: 9rem; max-width: 100%; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; }
 .record-form .step-control input { min-height: 42px; padding: 0 2px; }
-.record-note textarea { max-width: 24rem; resize: vertical; }
-.record-date-time { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
-.record-date-time > .field { max-width: 100%; grid-template-columns: auto minmax(0, max-content); }
+.record-form .record-note { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.record-note textarea { resize: vertical; }
+.record-date-time, .record-measurements { display: grid; gap: 10px 14px; }
+.record-date-time { align-items: center; }
+.record-date-time > .field { grid-template-columns: max-content minmax(0, max-content); }
 .record-date-time input[type='date'] { width: 8.5rem; max-width: 100%; }
 .record-date-time .step-control { width: 11.5rem; }
-.record-measurements { display: grid; gap: 10px; align-items: start; }
-.record-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-measurements { align-items: start; }
+.record-date-time, .record-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .step-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; min-width: 0; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--field); }
 .step-control input { min-width: 0; width: 100%; min-height: 46px; padding: 0 2px; border: 0; border-radius: 5px; background: transparent; text-align: center; font-variant-numeric: tabular-nums; }
 .step-control input[type='number'] { appearance: textfield; }
@@ -804,7 +806,7 @@ button.side-brand {
 .step-control button:disabled { opacity: .4; cursor: default; }
 .segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-hover); }
 .segmented button { min-height: 40px; padding: 5px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
-.record-form .segmented { display: flex; flex-wrap: wrap; justify-content: center; justify-self: center; max-width: 100%; padding: 3px; }
+.record-form .segmented { display: flex; flex-wrap: wrap; justify-self: start; max-width: 100%; padding: 3px; }
 .record-form .segmented button { min-width: 44px; padding-inline: clamp(5px, 1.5vw, 9px); }
 .segmented button.selected { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(36,51,47,.08); }
 .inline-warning { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: 10px; line-height: 1.6; }
@@ -825,7 +827,7 @@ button.side-brand {
 .save-record { justify-self: center; margin-top: 2px; }
 .remembered-field { display: grid; min-width: 0; gap: 4px; }
 .remembered-options { display: grid; min-width: 0; grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; align-items: center; gap: 4px 6px; }
-.remembered-options[data-layout] { grid-template-columns: minmax(0, 1fr) auto; }
+.remembered-options[data-layout] { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .remembered-options-label { color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.25; }
 .remembered-manage-toggle {
   grid-column: 3;
@@ -842,7 +844,8 @@ button.side-brand {
 .remembered-manage-toggle:hover { background: var(--sage-soft); }
 .remembered-options[data-layout] .remembered-manage-toggle { grid-column: 2; }
 .remembered-chip-list { display: flex; min-width: 0; justify-content: safe center; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px; scrollbar-width: thin; }
-.remembered-options[data-layout='wrap'] .remembered-chip-list { flex-wrap: wrap; overflow: visible; }
+.remembered-options[data-layout] .remembered-chip-list { justify-content: flex-start; }
+.remembered-options[data-layout='wrap'] .remembered-chip-list { flex-wrap: wrap; overflow: visible; padding-inline: 0; }
 .remembered-chip {
   display: inline-flex;
   min-width: 0;
@@ -860,7 +863,8 @@ button.side-brand {
   font-weight: 700;
 }
 .remembered-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.remembered-options[data-layout='wrap'] .remembered-chip { max-width: min(10rem, calc((100% - 5px) / 2)); }
+.remembered-options[data-layout='numbers'] .remembered-chip { min-width: 30px; justify-content: center; padding-inline: 5px; font-variant-numeric: tabular-nums; }
+.remembered-options[data-layout='wrap'] .remembered-chip { max-width: min(10rem, calc((100% - 5px) / 2)); text-align: start; }
 .remembered-options[data-layout='wrap'] .remembered-chip > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1044,8 +1048,8 @@ button.side-brand {
 @media (min-width: 841px) {
   .quick-add-backdrop { align-items: center; }
 }
-@media (max-width: 540px) {
-  .record-pair { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 520px) {
+  .record-date-time, .record-pair { grid-template-columns: minmax(0, 1fr); }
 }
 .read-only-notice svg { flex: 0 0 auto; margin-top: 1px; }
 .settings-side { display: grid; gap: 15px; }

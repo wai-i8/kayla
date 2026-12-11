@@ -418,7 +418,7 @@ export function QuickAddSheet({
                     ))}
                   </div>
                 )}
-                <div className={`record-measurements${showAmount ? ' record-pair' : ''}`}>
+                <div className="record-measurements record-pair">
                   <RememberedField
                     field="feedDurationMinutes"
                     label={t('餵奶時間')}
