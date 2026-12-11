@@ -74,9 +74,9 @@
         "caption": "2026 年 7 月起英格蘭常規嬰兒疫苗（首 16 週）",
         "columns": ["月齡", "常規疫苗"],
         "rows": [
-          ["8 週", "6-in-1（第 1 劑）· MenB（第 1 劑）· Rotavirus（第 1 劑）"],
-          ["12 週", "6-in-1（第 2 劑）· MenB（第 2 劑）· Rotavirus（第 2 劑）"],
-          ["16 週", "6-in-1（第 3 劑）· Pneumococcal / PCV" ]
+          ["8 週", "6-in-1（第 1 劑） | MenB（第 1 劑） | Rotavirus（第 1 劑）"],
+          ["12 週", "6-in-1（第 2 劑） | MenB（第 2 劑） | Rotavirus（第 2 劑）"],
+          ["16 週", "6-in-1（第 3 劑） | Pneumococcal / PCV" ]
         ],
         "sourceIds": ["ukhsa-immunisation-2026", "ukhsa-complete-schedule"]
       },
@@ -115,7 +115,7 @@
     "priority": "important",
     "keywords": ["Warwickshire", "Nuneaton", "George Eliot", "health visitor", "ChatHealth", "midwife", "GP", "111"],
     "ageRanges": [{ "label": "出生至 6 個月", "fromDays": 0, "toDays": 183 }],
-    "review": { "reviewedAt": "2026-08-20", "region": "England · Warwickshire", "status": "reviewed" },
+    "review": { "reviewedAt": "2026-08-20", "region": "England | Warwickshire", "status": "reviewed" },
     "sourceIds": ["nhs-call-999", "nhs-urgent-under-five-2026", "warwickshire-health-visiting", "warwickshire-chathealth", "geh-maternity"],
     "blocks": [
       {

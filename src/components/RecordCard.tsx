@@ -8,7 +8,7 @@ import {
   formatMedicineConcentration,
   formatMedicineNumber,
 } from '../lib/medicine';
-import { isRecordDraft } from '../lib/records';
+import { formatWeightKg, isRecordDraft } from '../lib/records';
 import { Icon, type IconName } from './Icon';
 
 const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> = {
@@ -20,6 +20,8 @@ const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> 
   weight: { label: '體重', icon: 'weight', tone: 'blue' },
   note: { label: '備註', icon: 'note', tone: 'sage' },
 };
+
+const parentNames = new Map([['laukaiwai19', '爸爸'], ['myymon129', '媽咪']]);
 
 export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LANGUAGE) {
   const t = translator(language);
@@ -39,7 +41,7 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
     }
     if (typeof details.amountMl === 'number') parts.push(`${details.amountMl} mL`);
     if (typeof details.durationMinutes === 'number') parts.push(t('{0} 分鐘', details.durationMinutes));
-    return parts.join(' · ');
+    return parts.join(' | ');
   }
   if (record.type === 'nappy') {
     return t(details.nappyType === 'both'
@@ -55,7 +57,7 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
       typeof details.valueCelsius === 'number' ? `${details.valueCelsius.toFixed(1)}°C` : '',
       details.measurementSite && t(details.measurementSite),
     ].filter(Boolean);
-    return parts.length ? parts.join(' · ') : t('體溫');
+    return parts.length ? parts.join(' | ') : t('體溫');
   }
   if (record.type === 'sleep') return typeof details.sleepMinutes === 'number' ? t('瞓咗 {0} 分鐘', details.sleepMinutes) : t('睡眠');
   if (record.type === 'medicine') {
@@ -63,9 +65,9 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
       ? formatMedicineAdministration(details, language)
       : '';
     const name = details.medicineName || t('藥物');
-    return [record.id === 'demo-medicine-1' ? t(name) : name, administration].filter(Boolean).join(' · ');
+    return [record.id === 'demo-medicine-1' ? t(name) : name, administration].filter(Boolean).join(' | ');
   }
-  if (record.type === 'weight') return typeof details.weightKg === 'number' ? `${details.weightKg.toFixed(2)} kg` : t('體重');
+  if (record.type === 'weight') return typeof details.weightKg === 'number' ? `${formatWeightKg(details.weightKg)} kg` : t('體重');
   return details.note || t('備註');
 }
 
@@ -83,6 +85,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
   const details = record.details || {};
   const demo = record.id.startsWith('demo-');
   const author = record.createdByLabel || '家庭成員';
+  const parentName = parentNames.get(author.trim().toLowerCase());
   const draft = isRecordDraft(record);
   const medicineConcentration = record.type === 'medicine'
     ? formatMedicineConcentration(details, language)
@@ -95,7 +98,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
     medicineActiveAmount
       ? t('實際劑量：{0} {1}', formatMedicineNumber(medicineActiveAmount.amount), medicineActiveAmount.unit)
       : '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' | ');
   return (
     <article
       className={`record-card ${compact ? 'compact' : ''}`}
@@ -106,7 +109,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
       <div className={`record-icon tone-${item.tone}`}><Icon name={item.icon} size={20} /></div>
       <div className="record-copy">
         <div className="record-heading">
-          <span>{label}</span><time>{formatTime(record.occurredAt)}</time>
+          <span>{label}</span> <span aria-hidden="true">|</span> <time>{formatTime(record.occurredAt)}</time>
         </div>
         <div className="record-title-row">
           <strong>{recordTitle(record, language)}</strong>
@@ -117,7 +120,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
           <p>{t('便便顏色：{0}', demo ? t(details.stoolColour) : details.stoolColour)}</p>
         )}
         {!compact && record.type !== 'note' && details.note && <p>{demo ? t(details.note) : details.note}</p>}
-        {!compact && <small>{t('由 {0} 記錄', demo || author === '家庭成員' ? t(author) : author)}</small>}
+        {!compact && <small>{parentName ? t('由{0}記錄', t(parentName)) : t('由 {0} 記錄', demo || author === '家庭成員' ? t(author) : author)}</small>}
       </div>
       {(onEdit || onDelete) && (
         <div className="record-actions">

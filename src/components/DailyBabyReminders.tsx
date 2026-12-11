@@ -149,7 +149,7 @@ export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersP
   if (!result?.age.valid || result.age.future) {
     return (
       <section className="daily-reminders-card daily-reminders-empty" aria-labelledby="daily-reminders-title" data-testid="daily-baby-reminders">
-        <div className="daily-reminders-heading"><div><p className="eyebrow">TODAY · AGE-AWARE</p><h2 id="daily-reminders-title">{t('是日注意事項')}</h2></div></div>
+        <div className="daily-reminders-heading"><div><p className="eyebrow">TODAY | AGE-AWARE</p><h2 id="daily-reminders-title">{t('是日注意事項')}</h2></div></div>
         <p>{result?.age.future ? t('出生日期似乎係未來日期，請到設定檢查 BB 資料。') : t('設定有效出生日期後，呢度會按 BB 日齡顯示是日注意事項。')}</p>
       </section>
     );
@@ -160,7 +160,7 @@ export function DailyBabyReminders({ profile, onOpenGuide }: DailyBabyRemindersP
       <section className="daily-reminders-card" aria-labelledby="daily-reminders-title" data-testid="daily-baby-reminders">
         <div className="daily-reminders-heading">
           <div>
-            <p className="eyebrow">TODAY · AGE-AWARE</p>
+            <p className="eyebrow">TODAY | AGE-AWARE</p>
             <h2 id="daily-reminders-title">{t('是日注意事項')}</h2>
             <p>{t('BB 而家係 {0}。只顯示今日真正值得知嘅 BB 成長／照顧同媽媽產後恢復重點。', ageLabel(result.age.babyAgeDays, result.age.babyAgeWeeks, result.age.babyAgeMonths, t))}</p>
           </div>

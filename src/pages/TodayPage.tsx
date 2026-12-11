@@ -8,7 +8,7 @@ import { getDailyGuideTip } from '../data/guides/dailyTips';
 import type { BabyProfile, BabyRecord, RecordFilter } from '../types';
 import { Icon } from '../components/Icon';
 import { formatMedicineAdministration } from '../lib/medicine';
-import { isRecordDraft } from '../lib/records';
+import { formatWeightKg, isRecordDraft } from '../lib/records';
 import { DailyBabyReminders } from '../components/DailyBabyReminders';
 
 interface TodayPageProps {
@@ -53,7 +53,7 @@ function nappyBreakdown(summary: ReturnType<typeof summariseDay>, t: Translate) 
     t('{0} 濕', summary.wetNappies.length),
     t('{0} 便', summary.dirtyNappies.length),
     summary.pendingNappies.length ? t('{0} 待補', summary.pendingNappies.length) : '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' | ');
 }
 
 function formatRecentTime(record: BabyRecord | undefined, now: number, language: Language, t: Translate) {
@@ -84,6 +84,8 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
   const today = summariseDay(records.filter((record) => record.occurredAt >= todayStart && record.occurredAt < tomorrowStart));
   const yesterday = summariseDay(records.filter((record) => record.occurredAt >= yesterdayStart && record.occurredAt < todayStart));
   const latest = summariseDay(records);
+  const latestWeight = latest.lastWeight?.details.weightKg;
+  const weightLabel = latestWeight === undefined ? '' : formatWeightKg(latestWeight);
   const latestMedicineAdministration = latest.lastMedicine
     ? formatMedicineAdministration(latest.lastMedicine.details, language)
     : '';
@@ -162,11 +164,11 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
               <button type="button" className="recent-stat-card" data-testid="open-records-medicine" aria-label={t('查看藥物紀錄；最近 {0}{1}；{2}', medicineLabel, latestMedicineAdministration ? ` ${latestMedicineAdministration}` : '', recentTime(latest.lastMedicine))} onClick={() => onOpenRecords({ type: 'medicine', date: null })}>
                 <span className="record-icon tone-gold" aria-hidden="true"><Icon name="medicine" size={18} /></span>
                 <strong title={latest.lastMedicine ? medicineLabel : undefined}>{latest.lastMedicine ? medicineLabel : '—'}</strong>
-                <span>{latestMedicineAdministration ? `${latestMedicineAdministration} · ` : ''}{recentTime(latest.lastMedicine)}</span>
+                <span>{latestMedicineAdministration ? `${latestMedicineAdministration} | ` : ''}{recentTime(latest.lastMedicine)}</span>
               </button>
-              <button type="button" className="recent-stat-card" data-testid="open-records-weight" aria-label={t('查看體重紀錄；最近 {0}{1}；{2}', latest.lastWeight?.details.weightKg?.toFixed(2) || t('未有紀錄'), latest.lastWeight ? t(' 公斤') : '', recentTime(latest.lastWeight))} onClick={() => onOpenRecords({ type: 'weight', date: null })}>
+              <button type="button" className="recent-stat-card" data-testid="open-records-weight" aria-label={t('查看體重紀錄；最近 {0}{1}；{2}', weightLabel || t('未有紀錄'), weightLabel ? t(' 公斤') : '', recentTime(latest.lastWeight))} onClick={() => onOpenRecords({ type: 'weight', date: null })}>
                 <span className="record-icon tone-sage" aria-hidden="true"><Icon name="weight" size={18} /></span>
-                <strong>{latest.lastWeight?.details.weightKg?.toFixed(2) || '—'}<small>{latest.lastWeight ? 'kg' : ''}</small></strong>
+                <strong>{weightLabel || '—'}<small>{weightLabel ? 'kg' : ''}</small></strong>
                 <span>{recentTime(latest.lastWeight)}</span>
               </button>
             </div>
@@ -226,7 +228,7 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
 
           <section className="section-block yesterday-block" aria-labelledby="yesterday-heading" data-testid="yesterday-summary">
             <div className="section-heading">
-              <div><p className="eyebrow">YESTERDAY · {yesterdayLabel}</p><h2 id="yesterday-heading">{t('昨日紀錄')}</h2></div>
+              <div><p className="eyebrow">YESTERDAY | {yesterdayLabel}</p><h2 id="yesterday-heading">{t('昨日紀錄')}</h2></div>
               <span>{t('{0} 項', yesterday.records.length)}</span>
             </div>
             <div className="yesterday-card-grid">

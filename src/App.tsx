@@ -155,6 +155,7 @@ export default function App() {
       <QuickAddSheet
         open={quickAddOpen}
         editingRecord={editingRecord}
+        records={data.records}
         quickOptions={data.quickOptions}
         onClose={closeQuickAdd}
         onSave={data.addRecord}

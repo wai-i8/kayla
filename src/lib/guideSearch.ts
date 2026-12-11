@@ -18,21 +18,21 @@ function blockTitle(block: GuideBlock, topicTitle: string) {
 
 function blockText(block: GuideBlock) {
   if (block.type === 'heading' || block.type === 'paragraph') return block.text;
-  if (block.type === 'bullets') return block.items.join(' · ');
+  if (block.type === 'bullets') return block.items.join(' | ');
   if (block.type === 'steps') {
     return block.items.map((item) => typeof item === 'string'
       ? item
-      : [item.title, item.body].filter(Boolean).join('：')).join(' · ');
+      : [item.title, item.body].filter(Boolean).join('：')).join(' | ');
   }
   if (block.type === 'table') {
     const columns = block.columns.map((column) => typeof column === 'string' ? column : column.label);
     const rows = block.rows.flatMap((row) => Array.isArray(row) ? row : Object.values(row));
-    return [block.caption, ...columns, ...rows].filter(Boolean).join(' · ');
+    return [block.caption, ...columns, ...rows].filter(Boolean).join(' | ');
   }
   if (block.type === 'warning' || block.type === 'callout') {
-    return [block.title, block.body, ...(block.items || [])].filter(Boolean).join(' · ');
+    return [block.title, block.body, ...(block.items || [])].filter(Boolean).join(' | ');
   }
-  if (block.type === 'official-link') return [block.title, block.description].filter(Boolean).join(' · ');
+  if (block.type === 'official-link') return [block.title, block.description].filter(Boolean).join(' | ');
   return '';
 }
 

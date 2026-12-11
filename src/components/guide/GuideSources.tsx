@@ -63,7 +63,7 @@ export function GuideSourceList({ sourceIds, sources }: GuideSourceListProps) {
           <li key={source.id}>
             <a href={source.url} target="_blank" rel="noopener noreferrer">
               <strong>{source.title}</strong>
-              <span>{sourcePublisher(source)}{source.updatedAt ? t(' · 更新 {0}', source.updatedAt) : ''}{source.checkedAt || source.accessedAt ? t(' · 核對 {0}', source.checkedAt || source.accessedAt) : ''}</span>
+              <span>{sourcePublisher(source)}{source.updatedAt ? t(' | 更新 {0}', source.updatedAt) : ''}{source.checkedAt || source.accessedAt ? t(' | 核對 {0}', source.checkedAt || source.accessedAt) : ''}</span>
               <small>{t('開啟官方網頁')} <span aria-hidden="true">↗</span></small>
             </a>
           </li>

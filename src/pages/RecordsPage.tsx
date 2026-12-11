@@ -56,7 +56,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   }, [filtered]);
   const yesterdayDate = dateInputValue(startOfUkDay(-1));
   const activeDateLabel = filter.date
-    ? `${filter.date === yesterdayDate ? t('昨日 · ') : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'), language)}`
+    ? `${filter.date === yesterdayDate ? t('昨日 | ') : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'), language)}`
     : '';
   const hasActiveFilter = filter.type !== 'all' || filter.date !== null;
 
@@ -91,7 +91,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
         </div>
       )}
 
-      {(filter.type === 'all' || filter.type === 'feed') && (
+      {filter.type === 'feed' && (
         <FeedVolumeChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
       )}
 

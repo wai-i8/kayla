@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { HEALTH_SCHEDULE, type HealthScheduleDefinition } from '../data/healthSchedule';
 import { Icon } from '../components/Icon';
+import { StepInput } from '../components/StepInput';
 
 interface CalendarPageProps {
   profile: BabyProfile | null;
@@ -116,7 +117,7 @@ function scheduleTimestamp(item: HealthScheduleDefinition, state: ScheduleItemSt
 function displayScheduleDate(item: HealthScheduleDefinition, state: ScheduleItemState | undefined, dateOfBirth: string, language: Language, t: Translate) {
   if (state?.appointmentDate) {
     const appointment = formatCalendarDate(parseIsoDate(state.appointmentDate), language);
-    return state.appointmentTime ? `${appointment} · ${state.appointmentTime}` : appointment;
+    return state.appointmentTime ? `${appointment} | ${state.appointmentTime}` : appointment;
   }
   return referenceDateLabel(item, dateOfBirth, language, t);
 }
@@ -256,7 +257,7 @@ export function CalendarPage({
                 {nextItem ? (
                   <>
                     <h2>{nextItem.title}</h2>
-                    <p>{displayScheduleDate(nextItem, stateFor(nextItem, scheduleItemStates), dateOfBirth, language, t)} · {summaryTimingText(nextItem, stateFor(nextItem, scheduleItemStates), dateOfBirth, t)}</p>
+                    <p>{displayScheduleDate(nextItem, stateFor(nextItem, scheduleItemStates), dateOfBirth, language, t)} | {summaryTimingText(nextItem, stateFor(nextItem, scheduleItemStates), dateOfBirth, t)}</p>
                   </>
                 ) : (
                   <><h2>{t('暫時冇待辦常規項目')}</h2><p>{t('已完成嘅項目仍可喺「全部」入面查看同修改。')}</p></>
@@ -360,7 +361,7 @@ export function CalendarPage({
                     <button className="family-task-check" onClick={() => toggleTask(task)} disabled={taskActionId === task.id} aria-label={t(task.completed ? '標記未完成：{0}' : '標記完成：{0}', taskTitle(task))} aria-pressed={task.completed}><Icon name="check" size={16} /></button>
                     <button className="family-task-copy" onClick={() => setEditingTask(task)}>
                       <strong>{taskTitle(task)}</strong>
-                      <span>{task.dueDate ? `${formatCalendarDate(parseIsoDate(task.dueDate), language)}${task.dueTime ? ` · ${task.dueTime}` : ''}` : t('未設定日期')}{task.location ? ` · ${task.location}` : ''}</span>
+                      <span>{task.dueDate ? `${formatCalendarDate(parseIsoDate(task.dueDate), language)}${task.dueTime ? ` | ${task.dueTime}` : ''}` : t('未設定日期')}{task.location ? ` | ${task.location}` : ''}</span>
                       {task.notes && <small>{task.notes}</small>}
                     </button>
                     <button className="icon-button family-task-edit" onClick={() => setEditingTask(task)} aria-label={t('修改：{0}', taskTitle(task))}><Icon name="edit" size={17} /></button>
@@ -431,7 +432,7 @@ function ScheduleEditor({ item, state, referenceLabel, onClose, onSave }: Schedu
           </div></fieldset>
           <div className="form-row two-columns health-date-fields">
             <label className="field">{t('實際日期')}<input type="date" value={appointmentDate} onChange={(event) => { setAppointmentDate(event.target.value); if (event.target.value && status === 'pending') setStatus('booked'); }} /></label>
-            <label className="field">{t('時間（可留空）')}<input type="time" value={appointmentTime} onChange={(event) => setAppointmentTime(event.target.value)} disabled={!appointmentDate} /></label>
+            <StepInput type="time" label={t('時間（可留空）')} value={appointmentTime} onChange={setAppointmentTime} disabled={!appointmentDate} />
           </div>
           <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={100} placeholder={t('例如：GP surgery／醫院')} /></label>
           <label className="field">{t('家庭備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={600} placeholder={t('例如：要帶 Red Book、想問醫生嘅問題')} /></label>
@@ -486,7 +487,10 @@ function TaskEditor({ task, currentUserLabel, onClose, onSave }: TaskEditorProps
         <header className="health-editor-header"><div><p className="eyebrow">FAMILY TO-DO</p><h2 id="task-editor-title">{task ? t('修改家庭待辦') : t('新增家庭待辦')}</h2><p>{t('儲存後會同步俾家庭成員；今次由 {0} 更新。', currentUserLabel)}</p></div><button className="icon-button" onClick={onClose} aria-label={t('關閉')}><Icon name="close" /></button></header>
         <form className="health-editor-form" onSubmit={submit}>
           <label className="field">{t('待辦名稱')}<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder={t('例如：登記出生／帶 Red Book')} /></label>
-          <div className="form-row two-columns health-date-fields"><label className="field">{t('日期（可留空）')}<input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label><label className="field">{t('時間（可留空）')}<input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} disabled={!dueDate} /></label></div>
+          <div className="form-row two-columns health-date-fields">
+            <label className="field">{t('日期（可留空）')}<input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
+            <StepInput type="time" label={t('時間（可留空）')} value={dueTime} onChange={setDueTime} disabled={!dueDate} />
+          </div>
           <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={100} placeholder={t('例如：Register Office／GP surgery')} /></label>
           <label className="field">{t('備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={600} /></label>
           {error && <div className="form-error" role="alert">{translateError(t, error)}</div>}

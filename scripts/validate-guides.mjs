@@ -67,7 +67,7 @@ if (JSON.stringify(actualTimelineIds) !== JSON.stringify(requiredTimelineIds)) {
   errors.push(`timeline: required order/ids changed (${actualTimelineIds.join(', ')})`);
 }
 
-const allowedRegions = new Set(['England', 'UK', 'England · Warwickshire', 'Hong Kong', 'Taiwan']);
+const allowedRegions = new Set(['England', 'UK', 'England | Warwickshire', 'Hong Kong', 'Taiwan']);
 for (const source of sources) {
   if (!/^https:\/\//.test(source.url || '')) errors.push(`source ${source.id}: URL must be HTTPS`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(source.checkedAt || '') || source.checkedAt < checkedAt) {

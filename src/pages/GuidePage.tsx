@@ -202,7 +202,7 @@ export function GuidePageView({ initialSectionId, onSectionOpened }: GuidePagePr
             <header className="guide-detail-header">
               <span className="guide-header-doodle" aria-hidden="true" />
               <span className={`priority-pill ${priority.className}`}><Icon name={priority.icon} size={15} />{t(priority.label)}</span>
-              <p className="eyebrow">BABY CARE · ENGLAND</p>
+              <p className="eyebrow">BABY CARE | ENGLAND</p>
               <h1 ref={articleTitleRef} tabIndex={-1}>{visibleTopic.title}</h1>
               <p>{visibleTopic.summary}</p>
               {topic?.ageRanges?.length ? <div className="guide-age-pills" aria-label={t('適用月齡')}>{topic.ageRanges.map((age) => <span key={age.label}>{age.label}</span>)}</div> : null}
@@ -229,7 +229,7 @@ export function GuidePageView({ initialSectionId, onSectionOpened }: GuidePagePr
 
             {topic && <GuideSourceList sourceIds={allSourceIds} sources={sourceById} />}
             <footer className="guide-source-footer">{t('資料最後查核：{0}', reviewDate(language, t, topic?.review?.reviewedAt))}
-              {topic?.review?.region ? ` · ${topic.review.region}` : t(' · 英格蘭')}
+              {topic?.review?.region ? ` | ${topic.review.region}` : t(' | 英格蘭')}
             </footer>
           </>
         ) : null}
@@ -245,7 +245,7 @@ export function GuidePageView({ initialSectionId, onSectionOpened }: GuidePagePr
         <span className="guide-main-doodle guide-main-doodle-one" aria-hidden="true" />
         <span className="guide-main-doodle guide-main-doodle-two" aria-hidden="true" />
         <div>
-          <p className="eyebrow">{t('英國可信資料 · 英格蘭安排')}</p>
+          <p className="eyebrow">{t('英國可信資料 | 英格蘭安排')}</p>
           <h1>{t('照顧指南')}</h1>
           <p>{t('PDF 留作參考；內容重新按主題整理，方便電話閱讀同查找官方來源。')}</p>
         </div>

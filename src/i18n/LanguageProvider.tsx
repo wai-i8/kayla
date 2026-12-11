@@ -28,7 +28,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const isEnglish = language === 'en-GB';
     document.documentElement.lang = language;
-    document.title = isEnglish ? 'KAYLA · Baby care' : 'KAYLA · BB 照顧';
+    document.title = isEnglish ? 'KAYLA | Baby care' : 'KAYLA | BB 照顧';
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (description) description.content = isEnglish
       ? 'Private family space for baby care and daily records'

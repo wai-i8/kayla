@@ -3,6 +3,7 @@ import { cloneElement, useId } from 'react';
 import type { AriaAttributes, ReactElement } from 'react';
 import type { BabyProfile } from '../types';
 import { dateInputValue } from '../lib/date';
+import { StepInput } from './StepInput';
 
 interface BabyProfileFieldsProps {
   profile: BabyProfile;
@@ -60,9 +61,9 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
         <ProfileField label={t('出生日期')} value={profile.dateOfBirth}>
           {onChange && <input type="date" max={dateInputValue()} value={profile.dateOfBirth} onChange={(event) => onChange('dateOfBirth', event.target.value)} required />}
         </ProfileField>
-        <ProfileField label={t('出生時間')} value={profile.timeOfBirth}>
-          {onChange && <input type="time" value={profile.timeOfBirth || ''} onChange={(event) => onChange('timeOfBirth', event.target.value)} />}
-        </ProfileField>
+        {onChange
+          ? <StepInput type="time" label={t('出生時間')} value={profile.timeOfBirth || ''} onChange={(value) => onChange('timeOfBirth', value)} />
+          : <ProfileField label={t('出生時間')} value={profile.timeOfBirth} />}
       </div>
       <section className="profile-section" aria-labelledby={birthHeadingId}>
         <SectionHeading id={birthHeadingId}>{t('出生資料')}</SectionHeading>
@@ -71,7 +72,7 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
             {onChange && <input type="number" inputMode="numeric" min="20" max="45" value={profile.gestationalWeeks || ''} onChange={(event) => onChange('gestationalWeeks', Number(event.target.value) || undefined)} placeholder="40" />}
           </ProfileField>
           <ProfileField label={t('出生體重（kg）')} value={profile.birthWeightKg}>
-            {onChange && <input type="number" inputMode="decimal" min="0.3" max="30" step="0.01" value={profile.birthWeightKg || ''} onChange={(event) => onChange('birthWeightKg', Number(event.target.value) || undefined)} placeholder="3.28" />}
+            {onChange && <input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={profile.birthWeightKg || ''} onChange={(event) => onChange('birthWeightKg', Number(event.target.value) || undefined)} placeholder="3.28" />}
           </ProfileField>
           <ProfileField label={t('出生身長（cm）')} value={profile.birthLengthCm}>
             {onChange && <input type="number" inputMode="decimal" min="0.1" step="0.1" value={profile.birthLengthCm ?? ''} onChange={(event) => onChange('birthLengthCm', event.target.value === '' ? undefined : event.target.valueAsNumber)} />}

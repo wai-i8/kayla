@@ -31,10 +31,13 @@ function shortDate(date: string) {
 function makePlot(points: FeedVolumePoint[], width: number, grouping: FeedGrouping) {
   const isMeal = grouping === 'meal';
   const showMealDates = isMeal && points[0].start !== points[points.length - 1].start;
-  const height = width < 480 ? 196 : 234;
-  const top = 25;
-  const bottom = height - (showMealDates ? 48 : 29);
+  const hasUnmeasured = points.some((point) => point.unmeasuredMeals > 0);
   const maximum = points.reduce((largest, point) => Math.max(largest, point.amountMl ?? 0), 0);
+  const height = maximum ? (width < 480 ? 196 : 234) : 100;
+  const top = 25;
+  const bottom = height - (showMealDates ? 48 : 29) - (hasUnmeasured ? 16 : 0);
+  const labelTop = bottom + (hasUnmeasured ? 16 : 0);
+  const unmeasuredY = bottom + 10;
   const magnitude = Math.max(1, 10 ** Math.floor(Math.log10(maximum / 4)));
   const step = Math.ceil(([1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= maximum / 4) ?? 10) * magnitude);
   const left = Math.max(42, numbers.format(step * 4).length * 7 + 12);
@@ -44,39 +47,25 @@ function makePlot(points: FeedVolumePoint[], width: number, grouping: FeedGroupi
   const y = (amountMl: number) => bottom - (bottom - top) * amountMl / (step * 4);
   const tickCount = Math.min(last + 1, 7, Math.floor((right - left) / (grouping === 'month' ? 76 : 61)) + 1);
   const xTicks = Array.from({ length: tickCount }, (_, index) => tickCount === 1 ? 0 : Math.round(last * index / (tickCount - 1)));
-  const yTicks = Array.from({ length: 5 }, (_, index) => step * index);
+  const yTicks = maximum ? Array.from({ length: 5 }, (_, index) => step * index) : [];
 
-  const runs: Array<Array<{ x: number; y: number }>> = [];
-  let run: (typeof runs)[number] | undefined;
-  points.forEach(({ amountMl }, index) => {
-    if (amountMl === null) {
-      run = undefined;
-      return;
-    }
-    if (!run) {
-      run = [];
-      runs.push(run);
-    }
-    run.push({ x: x(index), y: y(amountMl) });
-  });
-
-  const areas: string[] = [];
+  const measured = points.flatMap(({ amountMl }, index) => amountMl === null ? [] : [{ index, x: x(index), y: y(amountMl) }]);
   const lines: string[] = [];
-  const dots: Array<{ x: number; y: number }> = [];
-  for (const coordinates of runs) {
-    if (coordinates.length === 1 || points.length <= 32) dots.push(...coordinates);
-    if (coordinates.length < 2) continue;
-    const line = `M${coordinates.map((point) => `${point.x},${point.y}`).join('L')}`;
-    lines.push(line);
-    areas.push(`${line}V${bottom}H${coordinates[0].x}Z`);
-  }
+  const gaps: string[] = [];
+  measured.slice(1).forEach((point, index) => {
+    const previous = measured[index];
+    const segment = `M${previous.x},${previous.y}L${point.x},${point.y}`;
+    (point.index === previous.index + 1 ? lines : gaps).push(segment);
+  });
+  const dots = measured.filter((point, index) => points.length <= 32
+    || (measured[index - 1]?.index !== point.index - 1 && measured[index + 1]?.index !== point.index + 1));
+  const unmeasured = points.flatMap((point, index) => point.unmeasuredMeals ? [x(index)] : []);
 
-  return { height, top, bottom, left, right, x, y, xTicks, yTicks, showMealDates, areas: areas.join(' '), lines: lines.join(' '), dots };
+  return { height, top, bottom, left, right, x, y, xTicks, yTicks, labelTop, unmeasuredY, showMealDates, lines: lines.join(' '), gaps: gaps.join(' '), dots, unmeasured };
 }
 
 function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping: FeedGrouping }) {
   const { language, t } = useLanguage();
-  const gradientId = useId();
   const chart = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(300);
   const [selected, setSelected] = useState<number | null>(null);
@@ -93,7 +82,7 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
 
   const plot = useMemo(() => makePlot(points, width, grouping), [points, width, grouping]);
   const last = points.length - 1;
-  const latest = points.reduce((index, point, current) => point.amountMl === null ? index : current, 0);
+  const latest = points.reduce((index, point, current) => point.amountMl === null && !point.unmeasuredMeals ? index : current, 0);
   const activeIndex = selected === null ? latest : Math.min(selected, last);
   const active = points[activeIndex];
   const activeX = plot.x(activeIndex);
@@ -120,13 +109,7 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
           onPointerDown={selectAtPointer}
           onPointerMove={(event) => { if (event.pointerType !== 'touch') selectAtPointer(event); }}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1={plot.top} y2={plot.bottom} gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="var(--sage)" stopOpacity=".3" />
-              <stop offset="1" stopColor="var(--sage)" stopOpacity=".04" />
-            </linearGradient>
-          </defs>
-          <text x="2" y="10">mL</text>
+          {plot.yTicks.length > 0 && <text x="2" y="10">mL</text>}
           {plot.yTicks.map((tick) => (
             <g key={tick}>
               <line className="feed-volume-grid" x1={plot.left} x2={plot.right} y1={plot.y(tick)} y2={plot.y(tick)} />
@@ -139,26 +122,35 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
             const label = grouping === 'month' ? point.start.slice(0, 7).replace('-', '/') : shortDate(point.start);
             return (
               <g key={index} textAnchor="middle">
-                <text x={plot.x(index)} y={plot.bottom + 19}>{time && !plot.showMealDates ? time : label}</text>
-                {plot.showMealDates && <text x={plot.x(index)} y={plot.bottom + 34}>{time}</text>}
+                <text x={plot.x(index)} y={plot.labelTop + 19}>{time && !plot.showMealDates ? time : label}</text>
+                {plot.showMealDates && <text x={plot.x(index)} y={plot.labelTop + 34}>{time}</text>}
               </g>
             );
           })}
-          <path d={plot.areas} fill={`url(#${gradientId})`} />
           <path className="feed-volume-line" d={plot.lines} />
+          {plot.gaps && <path className="feed-volume-gap" d={plot.gaps} />}
           {plot.dots.map((dot, index) => <circle className="feed-volume-dot" key={index} cx={dot.x} cy={dot.y} r="3" />)}
-          <line className="feed-volume-crosshair" x1={activeX} x2={activeX} y1={plot.top} y2={plot.bottom} />
+          <line className="feed-volume-crosshair" x1={activeX} x2={activeX} y1={plot.top} y2={active.unmeasuredMeals ? plot.unmeasuredY : plot.bottom} />
+          {plot.unmeasured.map((x) => <circle className="feed-volume-unmeasured" key={x} cx={x} cy={plot.unmeasuredY} r={activeX === x ? 4.5 : 3} />)}
           {active.amountMl !== null && <circle className="feed-volume-marker" cx={activeX} cy={plot.y(active.amountMl)} r="5" />}
         </svg>
       </div>
+      {(plot.unmeasured.length > 0 || plot.gaps) && (
+        <div className="feed-volume-legend">
+          {plot.unmeasured.length > 0 && <span><i className="unmeasured-key" aria-hidden="true" />{t('未有填奶量')}</span>}
+          {plot.gaps && <span><i className="gap-key" aria-hidden="true" />{t('跨過未有奶量資料嘅時段')}</span>}
+        </div>
+      )}
       <div className="feed-volume-reading" aria-live="polite" aria-atomic="true">
-        <span>{rangeLabel(active, language)}{active.occurredAt !== undefined && ` · ${formatTime(active.occurredAt)}`}</span>
-        {active.amountMl === null ? <span>{t('未有填奶量')}</span> : (
-          <span>
+        <span>{rangeLabel(active, language)}{active.occurredAt !== undefined && ` | ${formatTime(active.occurredAt)}`}</span>
+        <span>
+          {active.amountMl !== null && <>
             <strong>{numbers.format(active.amountMl)} mL</strong>
             {grouping !== 'meal' && <small>{t('{0} 餐有填奶量', active.measuredMeals)}</small>}
-          </span>
-        )}
+          </>}
+          {active.unmeasuredMeals > 0 && <small>{grouping === 'meal' ? t('未有填奶量') : t('{0} 餐未填奶量', active.unmeasuredMeals)}</small>}
+          {active.amountMl === null && !active.unmeasuredMeals && <small>{t('未有餵奶紀錄')}</small>}
+        </span>
       </div>
     </>
   );
@@ -188,7 +180,7 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
           </div>
         </div>
         <div className="feed-volume-total">
-          <span>{t('時段總計')}</span>
+          <span>{t('已記錄奶量')}</span>
           {total > 0 ? <strong>{numbers.format(total)} <small>mL</small></strong> : <strong>—</strong>}
         </div>
       </header>
@@ -229,7 +221,7 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
         </div>
       </div>
 
-      {range && total > 0 ? (
+      {range && points.some((point) => point.measuredMeals || point.unmeasuredMeals) ? (
         <VolumePlot key={`${grouping}-${period}-${range.start}-${range.end}`} points={points} grouping={grouping} />
       ) : (
         <p className="feed-volume-empty" role="status">

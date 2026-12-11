@@ -5,6 +5,7 @@ import { dateInputValue, formatLongDate, formatTime, inputsToTimestamp, startOfU
 import type { BabyPhoto, NewPhotoInput } from '../types';
 import { Icon } from '../components/Icon';
 import { PrivatePhotoImage } from '../components/PrivatePhotoImage';
+import { StepInput } from '../components/StepInput';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface PhotosPageProps {
@@ -280,7 +281,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
 
               <div className="form-row two-columns photo-date-fields">
                 <label className="field"><span>{t('拍攝日期')}</span><input type="date" min="2000-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
-                <label className="field"><span>{t('拍攝時間')}</span><input type="time" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
+                <StepInput type="time" label={t('拍攝時間')} value={time} onChange={setTime} required />
               </div>
               <label className="field"><span>{t('相片說明（可留空）')}</span><textarea rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t('例如：第一次返到屋企')} /></label>
               <p className="photo-processing-note">{t('上傳前會自動校正方向、縮至最長邊約 1920px，並移除原相嘅 EXIF／GPS metadata。')}</p>

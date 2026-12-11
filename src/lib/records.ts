@@ -3,6 +3,12 @@ import { canonicalMedicineConcentration, parseMedicineConcentration } from './me
 
 type RecordDetails = BabyRecord['details'];
 
+const weightFormatter = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+
+export function formatWeightKg(weight: number) {
+  return weightFormatter.format(weight);
+}
+
 function isNumberInRange(value: unknown, minimum: number, maximum: number) {
   return typeof value === 'number'
     && Number.isFinite(value)

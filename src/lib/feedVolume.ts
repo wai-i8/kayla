@@ -21,6 +21,7 @@ export interface FeedVolumePoint extends FeedDateRange {
   occurredAt?: number;
   amountMl: number | null;
   measuredMeals: number;
+  unmeasuredMeals: number;
 }
 
 const calendarDay = 86_400_000;
@@ -88,16 +89,20 @@ export function buildFeedVolumeSeries(meals: FeedMeal[], range: FeedDateRange, g
       occurredAt,
       amountMl,
       measuredMeals: amountMl === null ? 0 : 1,
+      unmeasuredMeals: amountMl === null ? 1 : 0,
     }));
   }
 
-  const totals = new Map<string, { amountMl: number; measuredMeals: number }>();
+  const totals = new Map<string, { amountMl: number | null; measuredMeals: number; unmeasuredMeals: number }>();
   for (const { date, amountMl } of inRange) {
-    if (amountMl === null) continue;
     const start = bucketStart(date, grouping);
-    const total = totals.get(start) ?? { amountMl: 0, measuredMeals: 0 };
-    total.amountMl += amountMl;
-    total.measuredMeals += 1;
+    const total = totals.get(start) ?? { amountMl: null, measuredMeals: 0, unmeasuredMeals: 0 };
+    if (amountMl === null) {
+      total.unmeasuredMeals += 1;
+    } else {
+      total.amountMl = (total.amountMl ?? 0) + amountMl;
+      total.measuredMeals += 1;
+    }
     totals.set(start, total);
   }
 
@@ -111,6 +116,7 @@ export function buildFeedVolumeSeries(meals: FeedMeal[], range: FeedDateRange, g
       end: end > range.end ? range.end : end,
       amountMl: total?.amountMl ?? null,
       measuredMeals: total?.measuredMeals ?? 0,
+      unmeasuredMeals: total?.unmeasuredMeals ?? 0,
     });
     start = next;
   }

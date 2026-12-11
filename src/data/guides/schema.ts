@@ -18,7 +18,7 @@ export type {
   GuideTopicSummary,
 } from '../../components/guide/types';
 
-export type GuideRegion = 'England' | 'UK' | 'England · Warwickshire' | 'Hong Kong' | 'Taiwan';
+export type GuideRegion = 'England' | 'UK' | 'England | Warwickshire' | 'Hong Kong' | 'Taiwan';
 
 /** Source metadata kept by the data layer. It is a superset of the UI contract. */
 export interface GuideSource extends GuideSourceItem {
