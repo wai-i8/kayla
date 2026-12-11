@@ -10,6 +10,7 @@ interface RememberedFieldProps {
   options?: QuickOption[];
   selectedValue?: QuickOptionValue;
   suffix?: string;
+  layout?: 'numbers' | 'wrap';
   children: ReactNode;
   formatOption?: (option: QuickOption) => string;
   onSelect: (option: QuickOption) => void;
@@ -38,6 +39,7 @@ export function RememberedField({
   options = [],
   selectedValue,
   suffix,
+  layout,
   children,
   formatOption,
   onSelect,
@@ -89,12 +91,13 @@ export function RememberedField({
     <div className="remembered-field">
       {children}
       {sortedOptions.length > 0 && (
-        <section className="remembered-options" aria-labelledby={headingId}>
-          <span className="remembered-options-label" id={headingId}>{t('常用{0}', label)}</span>
+        <section className="remembered-options" data-layout={layout} aria-labelledby={headingId}>
+          <span className={layout ? 'sr-only' : 'remembered-options-label'} id={headingId}>{t('常用{0}', label)}</span>
           {!managing && (
             <div className="remembered-chip-list">
               {sortedOptions.slice(0, 5).map((option) => {
                 const text = optionLabel(option);
+                const displayValue = layout === 'numbers' && typeof option.value === 'number' ? option.value : text;
                 const selected = valuesMatch(selectedValue, option.value);
                 return (
                   <button
@@ -106,8 +109,8 @@ export function RememberedField({
                     title={text}
                     onClick={() => choose(option)}
                   >
-                    <span>{text}</span>
-                    {selected && <Icon name="check" size={15} />}
+                    <span>{displayValue}</span>
+                    {selected && layout !== 'numbers' && <Icon name="check" size={15} />}
                   </button>
                 );
               })}

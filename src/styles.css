@@ -825,6 +825,7 @@ button.side-brand {
 .save-record { justify-self: center; margin-top: 2px; }
 .remembered-field { display: grid; min-width: 0; gap: 4px; }
 .remembered-options { display: grid; min-width: 0; grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; align-items: center; gap: 4px 6px; }
+.remembered-options[data-layout] { grid-template-columns: minmax(0, 1fr) auto; }
 .remembered-options-label { color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.25; }
 .remembered-manage-toggle {
   grid-column: 3;
@@ -839,7 +840,9 @@ button.side-brand {
   font-weight: 800;
 }
 .remembered-manage-toggle:hover { background: var(--sage-soft); }
+.remembered-options[data-layout] .remembered-manage-toggle { grid-column: 2; }
 .remembered-chip-list { display: flex; min-width: 0; justify-content: safe center; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px; scrollbar-width: thin; }
+.remembered-options[data-layout='wrap'] .remembered-chip-list { flex-wrap: wrap; overflow: visible; }
 .remembered-chip {
   display: inline-flex;
   min-width: 0;
@@ -857,6 +860,14 @@ button.side-brand {
   font-weight: 700;
 }
 .remembered-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remembered-options[data-layout='wrap'] .remembered-chip { max-width: min(10rem, calc((100% - 5px) / 2)); }
+.remembered-options[data-layout='wrap'] .remembered-chip > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .remembered-chip:hover { border-color: var(--accent-border); background: var(--surface-subtle); }
 .remembered-chip[aria-pressed="true"] { border-color: var(--sage-dark); background: var(--sage-soft); color: var(--sage-dark); }
 .remembered-chip svg { flex: 0 0 auto; }

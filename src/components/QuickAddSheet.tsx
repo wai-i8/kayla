@@ -423,6 +423,7 @@ export function QuickAddSheet({
                     field="feedDurationMinutes"
                     label={t('餵奶時間')}
                     suffix={t('分鐘')}
+                    layout="numbers"
                     options={quickOptions.feedDurationMinutes}
                     selectedValue={durationMinutes ? Number(durationMinutes) : undefined}
                     onSelect={(option) => setDurationMinutes(String(option.value))}
@@ -435,6 +436,7 @@ export function QuickAddSheet({
                       field="feedAmountMl"
                       label={t('奶量')}
                       suffix="mL"
+                      layout="numbers"
                       options={quickOptions.feedAmountMl}
                       selectedValue={amountMl ? Number(amountMl) : undefined}
                       onSelect={(option) => setAmountMl(String(option.value))}
@@ -586,6 +588,7 @@ export function QuickAddSheet({
             <RememberedField
               field={noteFieldByType[activeType]}
               label={activeType === 'note' ? t('內容') : t('備註')}
+              layout="wrap"
               options={quickOptions[noteFieldByType[activeType]]}
               selectedValue={note}
               onSelect={(option) => setNote(String(option.value))}
