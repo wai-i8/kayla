@@ -796,16 +796,13 @@ button.side-brand {
 .record-measurements { align-items: start; }
 .record-date-time, .record-pair { grid-template-columns: var(--record-columns, repeat(2, minmax(0, 1fr))); }
 .feed-form {
-  --record-columns: minmax(0, .94fr) minmax(0, 1.06fr);
-  --feed-control-width: 9rem;
+  --record-columns: minmax(0, .91fr) minmax(0, 1.09fr);
   gap: 12px;
 }
-.feed-form :is(.record-date-time, .record-measurements) > :nth-child(2) { --feed-control-width: 11.5rem; }
-.feed-form :is(.record-date-time > .field, .record-measurements .step-field) {
-  grid-template-columns: minmax(0, 1fr) minmax(0, var(--feed-control-width));
-}
-.feed-form :is(.record-date-time, .record-measurements) :is(input[type='date'], .step-control) { width: 100%; }
 .feed-form .record-date-time input[type='date'] { min-height: 46px; }
+.feed-form .record-measurements .step-field { grid-template-columns: fit-content(45%) minmax(0, 1fr); }
+.feed-form .record-measurements .step-control { width: 100%; max-width: 12rem; }
+.feed-form .record-measurements > :nth-child(2) .step-control { max-width: 16rem; }
 .step-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; min-width: 0; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--field); }
 .step-control input { min-width: 0; width: 100%; min-height: 46px; padding: 0 2px; border: 0; border-radius: 5px; background: transparent; text-align: center; font-variant-numeric: tabular-nums; }
 .step-control input[type='number'] { appearance: textfield; }
@@ -840,7 +837,7 @@ button.side-brand {
 .remembered-field { display: grid; min-width: 0; gap: 4px; }
 .remembered-options { display: grid; min-width: 0; grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; align-items: center; gap: 4px 6px; }
 .remembered-options[data-layout] { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-.remembered-options[data-layout='numbers'] { column-gap: 4px; }
+.remembered-options[data-layout='numbers'] { column-gap: 2px; }
 .remembered-options-label { color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.25; }
 .remembered-manage-toggle {
   grid-column: 3;
@@ -859,7 +856,7 @@ button.side-brand {
 .remembered-options[data-layout='numbers'] .remembered-manage-toggle { padding-inline: 1px; }
 .remembered-chip-list { display: flex; min-width: 0; justify-content: safe center; gap: 5px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px; scrollbar-width: thin; }
 .remembered-options[data-layout] .remembered-chip-list { justify-content: flex-start; }
-.remembered-options[data-layout='numbers'] .remembered-chip-list { gap: 3px; padding-inline: 2px; }
+.remembered-options[data-layout='numbers'] .remembered-chip-list { gap: 2px; padding-inline: 1px; }
 .remembered-options[data-layout='wrap'] .remembered-chip-list { flex-wrap: wrap; overflow: visible; padding-inline: 0; }
 .remembered-chip {
   display: inline-flex;
@@ -1073,9 +1070,6 @@ button.side-brand {
 }
 @media (max-width: 520px) {
   .record-date-time, .record-pair { grid-template-columns: minmax(0, 1fr); }
-  .feed-form :is(.record-date-time > .field, .record-measurements .step-field) {
-    grid-template-columns: minmax(0, 5.75rem) minmax(0, var(--feed-control-width));
-  }
 }
 .read-only-notice svg { flex: 0 0 auto; margin-top: 1px; }
 .settings-side { display: grid; gap: 15px; }
