@@ -90,44 +90,10 @@ export function RememberedField({
       {children}
       {sortedOptions.length > 0 && (
         <section className="remembered-options" aria-labelledby={headingId}>
-          <div className="remembered-options-heading">
-            <span id={headingId}>{t('常用{0}', label)}</span>
-            <button
-              type="button"
-              className="remembered-manage-toggle"
-              aria-expanded={managing}
-              onClick={() => {
-                setManaging((current) => !current);
-                setDeleteError('');
-              }}
-            >
-              {managing ? t('完成') : t('管理')}
-            </button>
-          </div>
-
-          {managing ? (
-            <div className="remembered-manage-list">
-              {sortedOptions.map((option) => {
-                const text = optionLabel(option);
-                return (
-                  <div className="remembered-manage-row" key={option.id}>
-                    <span title={text}>{text}</span>
-                    <button
-                      type="button"
-                      className="remembered-delete"
-                      disabled={deletingId !== null}
-                      aria-label={t('刪除常用{0}：{1}', label, text)}
-                      onClick={() => void deleteOption(option)}
-                    >
-                      <Icon name="trash" size={18} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
+          <span className="remembered-options-label" id={headingId}>{t('常用{0}', label)}</span>
+          {!managing && (
             <div className="remembered-chip-list">
-              {sortedOptions.slice(0, 6).map((option) => {
+              {sortedOptions.slice(0, 5).map((option) => {
                 const text = optionLabel(option);
                 const selected = valuesMatch(selectedValue, option.value);
                 return (
@@ -143,6 +109,47 @@ export function RememberedField({
                     <span>{text}</span>
                     {selected && <Icon name="check" size={15} />}
                   </button>
+                );
+              })}
+            </div>
+          )}
+          <button
+            type="button"
+            className="remembered-manage-toggle"
+            aria-expanded={managing}
+            onClick={() => {
+              setManaging((current) => !current);
+              setDeleteError('');
+            }}
+          >
+            {managing ? t('完成') : t('管理')}
+          </button>
+          {managing && (
+            <div className="remembered-manage-list">
+              {sortedOptions.map((option) => {
+                const text = optionLabel(option);
+                return (
+                  <div className="remembered-manage-row" key={option.id}>
+                    <button
+                      type="button"
+                      className="remembered-manage-option"
+                      aria-label={t('填入{0}：{1}', label, text)}
+                      aria-pressed={valuesMatch(selectedValue, option.value)}
+                      title={text}
+                      onClick={() => choose(option)}
+                    >
+                      {text}
+                    </button>
+                    <button
+                      type="button"
+                      className="remembered-delete"
+                      disabled={deletingId !== null}
+                      aria-label={t('刪除常用{0}：{1}', label, text)}
+                      onClick={() => void deleteOption(option)}
+                    >
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </div>
                 );
               })}
             </div>

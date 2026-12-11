@@ -40,14 +40,14 @@ interface QuickAddSheetProps {
   onDeleteQuickOption: (field: QuickOptionField, id: string) => Promise<void>;
 }
 
-const options: Array<{ type: RecordType; label: string; hint: string; icon: IconName; tone: string }> = [
-  { type: 'feed', label: '餵奶', hint: '母乳或奶量', icon: 'bottle', tone: 'peach' },
-  { type: 'nappy', label: '尿片', hint: '濕片或便便', icon: 'nappy', tone: 'sage' },
-  { type: 'temperature', label: '體溫', hint: '數值及位置', icon: 'temperature', tone: 'rose' },
-  { type: 'sleep', label: '睡眠', hint: '睡眠時間', icon: 'moon', tone: 'blue' },
-  { type: 'medicine', label: '藥物', hint: '名稱、濃度及份量', icon: 'medicine', tone: 'gold' },
-  { type: 'weight', label: '體重', hint: '公斤', icon: 'weight', tone: 'blue' },
-  { type: 'note', label: '備註', hint: '其他觀察', icon: 'note', tone: 'sage' },
+const options: Array<{ type: RecordType; label: string; icon: IconName; tone: string }> = [
+  { type: 'feed', label: '餵奶', icon: 'bottle', tone: 'peach' },
+  { type: 'nappy', label: '尿片', icon: 'nappy', tone: 'sage' },
+  { type: 'temperature', label: '體溫', icon: 'temperature', tone: 'rose' },
+  { type: 'sleep', label: '睡眠', icon: 'moon', tone: 'blue' },
+  { type: 'medicine', label: '藥物', icon: 'medicine', tone: 'gold' },
+  { type: 'weight', label: '體重', icon: 'weight', tone: 'blue' },
+  { type: 'note', label: '備註', icon: 'note', tone: 'sage' },
 ];
 
 function medicineOptionLabel(option: QuickOption, language: Language) {
@@ -378,13 +378,12 @@ export function QuickAddSheet({
       <section ref={dialogRef} className="quick-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="quick-add-sheet" data-record-type={activeType || 'picker'}>
         <div className="sheet-handle" />
         <header className="sheet-header">
-          <div>
-            {activeType && !isEditing && <button className="text-button" type="button" onClick={() => { resetDetails(); setType(null); setError(''); }}>{t('← 返回')}</button>}
-            <h2 id={titleId}>{activeType ? t('{0}{1}紀錄', isEditing ? t('編輯') : t('新增'), t(selected?.label || '')) : t('想記低咩？')}</h2>
-            {!activeType
-              ? <p>{t('揀一項，預設會使用而家時間。')}</p>
-              : <p>{t('詳細資料可以留空儲存，之後得閒再編輯補充。')}</p>}
-          </div>
+          {activeType && !isEditing && (
+            <button className="icon-button sheet-back" type="button" aria-label={t('返回')} onClick={() => { resetDetails(); setType(null); setError(''); }}>
+              <Icon name="chevron" />
+            </button>
+          )}
+          <h2 id={titleId}>{activeType ? t('{0}{1}紀錄', isEditing ? t('編輯') : t('新增'), t(selected?.label || '')) : t('想記低咩？')}</h2>
           <button className="icon-button" onClick={resetAndClose} disabled={saving} aria-label={isEditing ? t('關閉編輯紀錄') : t('關閉新增紀錄')}><Icon name="close" /></button>
         </header>
 
@@ -393,33 +392,33 @@ export function QuickAddSheet({
             {options.map((option) => (
               <button key={option.type} onClick={() => selectType(option.type)} data-testid={`add-${option.type}`}>
                 <span className={`record-icon tone-${option.tone}`}><Icon name={option.icon} /></span>
-                <span><strong>{t(option.label)}</strong><small>{t(option.hint)}</small></span>
+                <strong>{t(option.label)}</strong>
                 <Icon name="chevron" size={17} />
               </button>
             ))}
           </div>
         ) : (
           <form className="record-form" onSubmit={submit}>
-            <div className="form-row two-columns record-date-time">
+            <div className="record-date-time">
               <label className="field"><span>{t('日期')}</span><input type="date" min="2020-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
               <StepInput type="time" label={t('時間')} value={time} onChange={setTime} required />
             </div>
 
             {activeType === 'feed' && (
               <>
-                <fieldset className="choice-group"><legend>{t('餵奶方式')}</legend><div className="segmented">
+                <div className="segmented" role="group" aria-label={t('餵奶方式')}>
                   {([['', t('未填')], ['breast', t('母乳')], ['formula', t('配方奶')], ['expressed', t('泵奶')]] as const).map(([value, label]) => (
-                    <button type="button" key={value || 'blank'} className={method === value ? 'selected' : ''} onClick={() => setMethod(value)}>{t(label)}</button>
+                    <button type="button" key={value || 'blank'} className={method === value ? 'selected' : ''} aria-pressed={method === value} onClick={() => setMethod(value)}>{label}</button>
                   ))}
-                </div></fieldset>
+                </div>
                 {method === 'breast' && (
-                  <fieldset className="choice-group"><legend>{t('邊一邊')}</legend><div className="segmented">
+                  <div className="segmented" role="group" aria-label={t('邊一邊')}>
                     {([['', t('未填')], ['left', t('左邊')], ['right', t('右邊')], ['both', t('兩邊')]] as const).map(([value, label]) => (
-                      <button type="button" key={value || 'blank'} className={side === value ? 'selected' : ''} onClick={() => setSide(value)}>{t(label)}</button>
+                      <button type="button" key={value || 'blank'} className={side === value ? 'selected' : ''} aria-pressed={side === value} onClick={() => setSide(value)}>{label}</button>
                     ))}
-                  </div></fieldset>
+                  </div>
                 )}
-                <div className={`feed-measurements${showAmount ? ' two-columns' : ''}`}>
+                <div className={`record-measurements${showAmount ? ' record-pair' : ''}`}>
                   <RememberedField
                     field="feedDurationMinutes"
                     label={t('餵奶時間')}
@@ -429,7 +428,7 @@ export function QuickAddSheet({
                     onSelect={(option) => setDurationMinutes(String(option.value))}
                     onDelete={onDeleteQuickOption}
                   >
-                    <StepInput type="number" label={t('大約幾多分鐘（可留空）')} min={1} max={300} value={durationMinutes} onChange={setDurationMinutes} placeholder={t('例如 20')} />
+                    <StepInput type="number" label={t('餵奶（分鐘）')} min={1} max={300} value={durationMinutes} onChange={setDurationMinutes} placeholder={t('例如 20')} />
                   </RememberedField>
                   {showAmount && (
                     <RememberedField
@@ -441,7 +440,7 @@ export function QuickAddSheet({
                       onSelect={(option) => setAmountMl(String(option.value))}
                       onDelete={onDeleteQuickOption}
                     >
-                      <StepInput type="number" label={t('奶量（mL，可留空）')} min={1} max={1000} allowTenths value={amountMl} onChange={setAmountMl} placeholder={t('例如 90')} />
+                      <StepInput type="number" label={t('奶量（mL）')} min={1} max={1000} allowTenths value={amountMl} onChange={setAmountMl} placeholder={t('例如 90')} />
                     </RememberedField>
                   )}
                 </div>
@@ -450,11 +449,11 @@ export function QuickAddSheet({
 
             {activeType === 'nappy' && (
               <>
-                <fieldset className="choice-group"><legend>{t('尿片種類')}</legend><div className="segmented">
+                <div className="segmented" role="group" aria-label={t('尿片種類')}>
                   {([['', t('未填')], ['wet', t('濕片')], ['dirty', t('便便')], ['both', t('兩樣')]] as const).map(([value, label]) => (
-                    <button type="button" key={value || 'blank'} className={nappyType === value ? 'selected' : ''} onClick={() => setNappyType(value)}>{t(label)}</button>
+                    <button type="button" key={value || 'blank'} className={nappyType === value ? 'selected' : ''} aria-pressed={nappyType === value} onClick={() => setNappyType(value)}>{label}</button>
                   ))}
-                </div></fieldset>
+                </div>
                 {(nappyType === 'dirty' || nappyType === 'both') && (
                   <RememberedField
                     field="nappyStoolColour"
@@ -471,7 +470,7 @@ export function QuickAddSheet({
             )}
 
             {activeType === 'temperature' && (
-              <div className="form-row two-columns">
+              <div className="record-measurements record-pair">
                 <RememberedField
                   field="temperatureCelsius"
                   label={t('體溫')}
@@ -481,7 +480,7 @@ export function QuickAddSheet({
                   onSelect={(option) => setTemperature(String(option.value))}
                   onDelete={onDeleteQuickOption}
                 >
-                  <label className="field"><span>{t('體溫（°C，可留空）')}</span><input type="number" inputMode="decimal" min="30" max="45" step="0.1" value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="36.8" /></label>
+                  <label className="field"><span>{t('體溫（°C）')}</span><input type="number" inputMode="decimal" min="30" max="45" step="0.1" value={temperature} onChange={(event) => setTemperature(event.target.value)} placeholder="36.8" /></label>
                 </RememberedField>
                 <label className="field"><span>{t('量度位置')}</span><select value={measurementSite} onChange={(event) => setMeasurementSite(event.target.value)}><option value="">{t('未填')}</option><option value="腋下">{t('腋下')}</option><option value="耳探">{t('耳探')}</option><option value="其他">{t('其他')}</option></select></label>
               </div>
@@ -497,7 +496,7 @@ export function QuickAddSheet({
                 onSelect={(option) => setSleepMinutes(String(option.value))}
                 onDelete={onDeleteQuickOption}
               >
-                <StepInput type="number" label={t('瞓咗幾多分鐘（可留空）')} min={1} max={1440} value={sleepMinutes} onChange={setSleepMinutes} placeholder={t('例如 45')} />
+                <StepInput type="number" label={t('睡眠（分鐘）')} min={1} max={1440} value={sleepMinutes} onChange={setSleepMinutes} placeholder={t('例如 45')} />
               </RememberedField>
             )}
 
@@ -535,30 +534,34 @@ export function QuickAddSheet({
                   onDelete={onDeleteQuickOption}
                 >
                   <div className="medicine-fields">
-                    <label className="field"><span>{t('藥物名稱（可整組留空）')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} maxLength={120} placeholder={t('依藥物標籤填寫')} /></label>
+                    <label className="field"><span>{t('藥物名稱')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} maxLength={120} placeholder={t('依藥物標籤填寫')} /></label>
                     <fieldset className="medicine-field-group">
                       <legend>{t('濃度')}</legend>
                       <p>{t('照藥物標籤填寫，例如：120 mg / 5 mL')}</p>
-                      <div className="medicine-ratio-grid">
-                        <label className="field"><span>{t('含量')}</span><input type="number" inputMode="decimal" min="0.0001" max="1000000" step="any" value={medicineConcentrationAmount} onChange={(event) => { setMedicineConcentrationAmount(event.target.value); setLegacyMedicineNotice(''); }} placeholder="120" /></label>
-                        <label className="field"><span>{t('單位')}</span><select value={medicineConcentrationUnit} onChange={(event) => setMedicineConcentrationUnit(event.target.value as MedicineActiveUnit)}><option value="mg">mg</option><option value="µg">µg</option><option value="IU">IU</option></select></label>
-                        <label className="field"><span>{t('基準份量')}</span><input type="number" inputMode={medicineConcentrationPerUnit === '滴' ? 'numeric' : 'decimal'} min={medicineConcentrationPerUnit === '滴' ? '1' : '0.0001'} max="1000" step={medicineConcentrationPerUnit === '滴' ? '1' : 'any'} value={medicineConcentrationPerAmount} onChange={(event) => { setMedicineConcentrationPerAmount(event.target.value); setLegacyMedicineNotice(''); }} placeholder="5" /></label>
-                        <label className="field"><span>{t('份量單位')}</span><select value={medicineConcentrationPerUnit} onChange={(event) => { const unit = event.target.value as MedicineAdministrationUnit; setMedicineConcentrationPerUnit(unit); setMedicineAmountUnit(unit); }}><option value="mL">mL</option><option value="滴">{t('滴')}</option></select></label>
+                      <div className="record-measurements record-pair">
+                        <div className="medicine-quantity">
+                          <label className="field"><span>{t('含量')}</span><input type="number" inputMode="decimal" min="0.0001" max="1000000" step="any" value={medicineConcentrationAmount} onChange={(event) => { setMedicineConcentrationAmount(event.target.value); setLegacyMedicineNotice(''); }} placeholder="120" /></label>
+                          <div className="field medicine-unit"><select aria-label={t('含量單位')} value={medicineConcentrationUnit} onChange={(event) => setMedicineConcentrationUnit(event.target.value as MedicineActiveUnit)}><option value="mg">mg</option><option value="µg">µg</option><option value="IU">IU</option></select></div>
+                        </div>
+                        <div className="medicine-quantity">
+                          <label className="field"><span>{t('基準份量')}</span><input type="number" inputMode={medicineConcentrationPerUnit === '滴' ? 'numeric' : 'decimal'} min={medicineConcentrationPerUnit === '滴' ? '1' : '0.0001'} max="1000" step={medicineConcentrationPerUnit === '滴' ? '1' : 'any'} value={medicineConcentrationPerAmount} onChange={(event) => { setMedicineConcentrationPerAmount(event.target.value); setLegacyMedicineNotice(''); }} placeholder="5" /></label>
+                          <div className="field medicine-unit"><select aria-label={t('份量單位')} value={medicineConcentrationPerUnit} onChange={(event) => { const unit = event.target.value as MedicineAdministrationUnit; setMedicineConcentrationPerUnit(unit); setMedicineAmountUnit(unit); }}><option value="mL">mL</option><option value="滴">{t('滴')}</option></select></div>
+                        </div>
                       </div>
                     </fieldset>
 
-                    <div className="form-row two-columns medicine-administration-row">
-                      <label className="field"><span>{t('服用份量')}</span><input type="number" inputMode={medicineAmountUnit === '滴' ? 'numeric' : 'decimal'} min={medicineAmountUnit === '滴' ? '1' : '0.0001'} max="100" step={medicineAmountUnit === '滴' ? '1' : 'any'} value={medicineAmount} onChange={(event) => setMedicineAmount(event.target.value)} placeholder={medicineAmountUnit === '滴' ? t('例如 1') : t('例如 2.5')} /></label>
-                      <label className="field"><span>{t('單位')}</span><select value={medicineAmountUnit} onChange={(event) => setMedicineAmountUnit(event.target.value as MedicineAdministrationUnit)}><option value="mL">mL</option><option value="滴">{t('滴')}</option></select></label>
+                    <div className="record-measurements record-pair">
+                      <div className="medicine-quantity">
+                        <label className="field"><span>{t('服用份量')}</span><input type="number" inputMode={medicineAmountUnit === '滴' ? 'numeric' : 'decimal'} min={medicineAmountUnit === '滴' ? '1' : '0.0001'} max="100" step={medicineAmountUnit === '滴' ? '1' : 'any'} value={medicineAmount} onChange={(event) => setMedicineAmount(event.target.value)} placeholder={medicineAmountUnit === '滴' ? t('例如 1') : t('例如 2.5')} /></label>
+                        <div className="field medicine-unit"><select aria-label={t('服用單位')} value={medicineAmountUnit} onChange={(event) => setMedicineAmountUnit(event.target.value as MedicineAdministrationUnit)}><option value="mL">mL</option><option value="滴">{t('滴')}</option></select></div>
+                      </div>
+                      <output className="medicine-calculation" aria-live="polite">
+                        <span>{t('實際劑量')}</span>
+                        <strong>{actualMedicineAmount ? `${formatMedicineNumber(actualMedicineAmount.amount)} ${actualMedicineAmount.unit}` : '—'}</strong>
+                        {medicineConcentrationPerUnit !== medicineAmountUnit && <small>{t('濃度同服用份量嘅單位要一致先可以換算。')}</small>}
+                      </output>
                     </div>
 
-                    <output className="medicine-calculation" aria-live="polite">
-                      <span>{t('實際劑量')}</span>
-                      <strong>{actualMedicineAmount ? `${formatMedicineNumber(actualMedicineAmount.amount)} ${actualMedicineAmount.unit}` : '—'}</strong>
-                      <small>{medicineConcentrationPerUnit !== medicineAmountUnit
-                        ? t('濃度同服用份量嘅單位要一致先可以換算。')
-                        : t('填好濃度同服用份量後會自動換算。')}</small>
-                    </output>
                     {legacyMedicineNotice && <p className="medicine-legacy-notice" role="status">{translateError(t, legacyMedicineNotice)}</p>}
                   </div>
                 </RememberedField>
@@ -588,7 +591,7 @@ export function QuickAddSheet({
               onSelect={(option) => setNote(String(option.value))}
               onDelete={onDeleteQuickOption}
             >
-              <label className="field record-note"><span>{activeType === 'note' ? t('內容（可留空）') : t('備註（可留空）')}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={1} maxLength={1000} placeholder={t('記低其他觀察…')} /></label>
+              <label className="field record-note"><span>{activeType === 'note' ? t('內容') : t('備註')}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={1} maxLength={1000} placeholder={t('記低其他觀察…')} /></label>
             </RememberedField>
 
             {error && <div className="form-error" role="alert">{t(error)}</div>}
