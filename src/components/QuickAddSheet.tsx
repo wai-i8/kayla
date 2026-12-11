@@ -398,7 +398,7 @@ export function QuickAddSheet({
             ))}
           </div>
         ) : (
-          <form className="record-form" onSubmit={submit}>
+          <form className={activeType === 'feed' ? 'record-form feed-form' : 'record-form'} onSubmit={submit}>
             <div className="record-date-time">
               <label className="field"><span>{t('日期')}</span><input type="date" min="2020-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
               <StepInput type="time" label={t('時間')} value={time} onChange={setTime} required />
@@ -406,7 +406,7 @@ export function QuickAddSheet({
 
             {activeType === 'feed' && (
               <>
-                <div className="segmented" role="group" aria-label={t('餵奶方式')}>
+                <div className="segmented feed-method" role="group" aria-label={t('餵奶方式')}>
                   {([['', t('未填')], ['breast', t('母乳')], ['formula', t('配方奶')], ['expressed', t('泵奶')]] as const).map(([value, label]) => (
                     <button type="button" key={value || 'blank'} className={method === value ? 'selected' : ''} aria-pressed={method === value} onClick={() => setMethod(value)}>{label}</button>
                   ))}
