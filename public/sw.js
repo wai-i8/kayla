@@ -1,8 +1,9 @@
 const CACHE_NAME = 'kayla-shell-v8';
 const BASE = new URL('./', self.registration.scope).pathname;
+const ENTRY = `${BASE}index.html`;
 const SHELL = [
   BASE,
-  `${BASE}index.html`,
+  ENTRY,
   `${BASE}site.webmanifest`,
   `${BASE}site.en.webmanifest`,
   `${BASE}kayla-favicon-v2-48.png`,
@@ -15,7 +16,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  const requests = SHELL.map((path) => new Request(new URL(path, self.location.origin), { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,19 +35,19 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then(async (response) => {
           if (response.ok) {
             try {
               const cache = await caches.open(CACHE_NAME);
-              await cache.put(`${BASE}index.html`, response.clone());
+              await cache.put(ENTRY, response.clone());
             } catch {
               // A cache write failure must not replace a successful live navigation.
             }
           }
           return response;
         })
-        .catch(() => caches.match(`${BASE}index.html`)),
+        .catch(() => caches.match(ENTRY)),
     );
     return;
   }
