@@ -796,7 +796,7 @@ button.side-brand {
 .record-measurements { align-items: start; }
 .record-date-time, .record-pair { grid-template-columns: var(--record-columns, repeat(2, minmax(0, 1fr))); }
 .feed-form {
-  --record-columns: minmax(0, .91fr) minmax(0, 1.09fr);
+  --record-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   gap: 12px;
 }
 .feed-form .record-date-time input[type='date'] { min-height: 46px; }
@@ -816,7 +816,7 @@ button.side-brand {
 .segmented button { min-height: 40px; padding: 5px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
 .record-form .segmented { display: flex; flex-wrap: wrap; justify-self: start; max-width: 100%; padding: 3px; }
 .record-form .segmented button { min-width: 44px; padding-inline: clamp(5px, 1.5vw, 9px); }
-.record-form .feed-method { display: grid; grid-auto-columns: minmax(min-content, 1fr); justify-self: stretch; }
+.record-form .feed-method { display: grid; grid-auto-columns: minmax(min-content, 1fr); justify-self: stretch; margin-block: 4px; }
 .segmented button.selected { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(36,51,47,.08); }
 .inline-warning { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: 10px; line-height: 1.6; }
 .inline-warning svg { flex: 0 0 auto; margin-top: 1px; }
@@ -1070,6 +1070,11 @@ button.side-brand {
 }
 @media (max-width: 520px) {
   .record-date-time, .record-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width > 520px) {
+  .feed-form :is(.record-date-time, .record-measurements) { column-gap: 24px; }
+  .feed-form .record-date-time > .field { grid-template-columns: max-content minmax(0, 1fr); }
+  .feed-form .record-date-time :is(input[type='date'], .step-control) { width: 100%; }
 }
 .read-only-notice svg { flex: 0 0 auto; margin-top: 1px; }
 .settings-side { display: grid; gap: 15px; }
