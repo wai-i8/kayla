@@ -95,7 +95,7 @@ export function RememberedField({
           <span className={layout ? 'sr-only' : 'remembered-options-label'} id={headingId}>{t('常用{0}', label)}</span>
           {!managing && (
             <div className="remembered-chip-list">
-              {sortedOptions.slice(0, 5).map((option) => {
+              {sortedOptions.slice(0, layout === 'wrap' ? 4 : 5).map((option) => {
                 const text = optionLabel(option);
                 const displayValue = layout === 'numbers' && typeof option.value === 'number' ? option.value : text;
                 const selected = valuesMatch(selectedValue, option.value);
