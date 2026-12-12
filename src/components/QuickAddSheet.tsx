@@ -24,6 +24,7 @@ import {
   parseMedicineConcentration,
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
+import { calculateSleepMinutes, formatSleepDuration, sleepStartAt } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { RememberedField } from './RememberedField';
@@ -97,7 +98,7 @@ export function QuickAddSheet({
   const [stoolColour, setStoolColour] = useState('');
   const [temperature, setTemperature] = useState('');
   const [measurementSite, setMeasurementSite] = useState('');
-  const [sleepMinutes, setSleepMinutes] = useState('');
+  const [sleepStart, setSleepStart] = useState<{ time: string; durationMinutes?: number }>({ time: '' });
   const [medicineName, setMedicineName] = useState('');
   const [medicineConcentrationAmount, setMedicineConcentrationAmount] = useState('');
   const [medicineConcentrationUnit, setMedicineConcentrationUnit] = useState<MedicineActiveUnit>('mg');
@@ -124,7 +125,7 @@ export function QuickAddSheet({
     setStoolColour('');
     setTemperature('');
     setMeasurementSite('');
-    setSleepMinutes('');
+    setSleepStart({ time: '' });
     setMedicineName('');
     setMedicineConcentrationAmount('');
     setMedicineConcentrationUnit('mg');
@@ -184,7 +185,12 @@ export function QuickAddSheet({
       setStoolColour(details.stoolColour || '');
       setTemperature(numberInputValue(details.valueCelsius));
       setMeasurementSite(details.measurementSite || '');
-      setSleepMinutes(numberInputValue(details.sleepMinutes));
+      if (editingRecord.type === 'sleep' && typeof details.sleepMinutes === 'number' && details.sleepMinutes >= 1 && details.sleepMinutes <= 1440) {
+        setSleepStart({
+          time: timeInputValue(sleepStartAt(editingRecord.occurredAt, details.sleepMinutes)),
+          durationMinutes: details.sleepMinutes,
+        });
+      }
       setMedicineName(details.medicineName || '');
       setMedicineAmount(numberInputValue(details.doseMl));
       setWeightKg(numberInputValue(details.weightKg));
@@ -206,12 +212,30 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
+  const previousSleep = editingRecord?.type === 'sleep' ? editingRecord : undefined;
+  const sleepEndUnchanged = previousSleep
+    && date === dateInputValue(previousSleep.occurredAt)
+    && time === timeInputValue(previousSleep.occurredAt);
+  const sleepEnd = activeType === 'sleep' && /^\d{4}-\d{2}-\d{2}$/.test(date) && time
+    ? (sleepEndUnchanged ? previousSleep.occurredAt : inputsToTimestamp(date, time))
+    : undefined;
+  const validSleepEnd = sleepEnd !== undefined && Number.isFinite(sleepEnd) && dateInputValue(sleepEnd) === date && timeInputValue(sleepEnd) === time;
+  const sleepMinutes = validSleepEnd && sleepStart.time
+    ? (sleepStart.durationMinutes ?? calculateSleepMinutes(sleepEnd, sleepStart.time))
+    : undefined;
+  const validSleepDuration = sleepMinutes !== undefined && sleepMinutes >= 1 && sleepMinutes <= 1440;
+  const sleepOvernight = validSleepDuration && sleepEnd !== undefined && dateInputValue(sleepStartAt(sleepEnd, sleepMinutes)) !== date;
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const recordType = editingRecord?.type || type;
     if (!recordType) return;
 
-    const occurredAt = inputsToTimestamp(date, time);
+    if (recordType === 'sleep' && !validSleepEnd) {
+      setError('睡眠結束時間無效，請重新選擇。');
+      return;
+    }
+    const occurredAt = sleepEnd ?? inputsToTimestamp(date, time);
     if (!Number.isFinite(occurredAt) || occurredAt > Date.now() + 10 * 60_000) {
       setError('紀錄時間唔可以係未來時間。');
       return;
@@ -264,16 +288,12 @@ export function QuickAddSheet({
       }
       if (measurementSite) details.measurementSite = measurementSite;
     }
-    if (recordType === 'sleep') {
-      const sleepText = sleepMinutes.trim();
-      if (sleepText) {
-        const duration = Number(sleepText);
-        if (!Number.isFinite(duration) || duration <= 0 || duration > 1440) {
-          setError('睡眠時間請輸入 1–1440 分鐘。');
-          return;
-        }
-        details.sleepMinutes = duration;
+    if (recordType === 'sleep' && sleepStart.time) {
+      if (!validSleepDuration) {
+        setError('請輸入有效嘅開始同結束時間，睡眠時間須介乎 1 分鐘至 24 小時。');
+        return;
       }
+      details.sleepMinutes = sleepMinutes;
     }
     if (recordType === 'medicine') {
       const hasAnyMedicineDetails = Boolean(
@@ -399,9 +419,43 @@ export function QuickAddSheet({
           </div>
         ) : (
           <form className={activeType === 'feed' ? 'record-form feed-form' : 'record-form'} onSubmit={submit}>
-            <div className="record-date-time">
-              <label className="field"><span>{t('日期')}</span><input type="date" min="2020-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
-              <StepInput type="time" label={t('時間')} value={time} onChange={setTime} required />
+            <div className={activeType === 'sleep' ? 'record-date-time sleep-date-time' : 'record-date-time'}>
+              <label className="field">
+                <span>{activeType === 'sleep' ? t('結束日期') : t('日期')}</span>
+                <input type="date" min="2020-01-01" max={dateInputValue()} value={date} onChange={(event) => {
+                  setDate(event.target.value);
+                  if (activeType === 'sleep') setSleepStart(({ time: startTime }) => ({ time: startTime }));
+                }} required />
+              </label>
+              {activeType === 'sleep' ? (
+                <RememberedField
+                  field="sleepMinutes"
+                  label={t('睡眠時間')}
+                  options={validSleepEnd ? quickOptions.sleepMinutes : undefined}
+                  selectedValue={validSleepDuration ? sleepMinutes : undefined}
+                  formatOption={(option) => typeof option.value === 'number' ? formatSleepDuration(option.value, t) : String(option.value)}
+                  onSelect={(option) => {
+                    if (sleepEnd === undefined || typeof option.value !== 'number') return;
+                    setSleepStart({ time: timeInputValue(sleepStartAt(sleepEnd, option.value)), durationMinutes: option.value });
+                  }}
+                  onDelete={onDeleteQuickOption}
+                >
+                  <div className="sleep-times">
+                    <StepInput type="time" label={t('開始時間')} value={sleepStart.time} onChange={(startTime) => setSleepStart({ time: startTime })} />
+                    <StepInput type="time" label={t('結束時間')} value={time} onChange={(endTime) => {
+                      setTime(endTime);
+                      setSleepStart(({ time: startTime }) => ({ time: startTime }));
+                    }} required />
+                  </div>
+                  <output className="sleep-duration" aria-live="polite">
+                    <span>{t('睡眠時間')}</span>
+                    <strong>{validSleepDuration ? formatSleepDuration(sleepMinutes, t) : '—'}</strong>
+                    {sleepOvernight && <small>{t('開始時間係前一日')}</small>}
+                  </output>
+                </RememberedField>
+              ) : (
+                <StepInput type="time" label={t('時間')} value={time} onChange={setTime} required />
+              )}
             </div>
 
             {activeType === 'feed' && (
@@ -486,20 +540,6 @@ export function QuickAddSheet({
                 </RememberedField>
                 <label className="field record-compact-field"><span>{t('量度位置')}</span><select value={measurementSite} onChange={(event) => setMeasurementSite(event.target.value)}><option value="">{t('未填')}</option><option value="腋下">{t('腋下')}</option><option value="耳探">{t('耳探')}</option><option value="其他">{t('其他')}</option></select></label>
               </div>
-            )}
-
-            {activeType === 'sleep' && (
-              <RememberedField
-                field="sleepMinutes"
-                label={t('睡眠時間')}
-                suffix={t('分鐘')}
-                options={quickOptions.sleepMinutes}
-                selectedValue={sleepMinutes ? Number(sleepMinutes) : undefined}
-                onSelect={(option) => setSleepMinutes(String(option.value))}
-                onDelete={onDeleteQuickOption}
-              >
-                <StepInput type="number" label={t('睡眠（分鐘）')} min={1} max={1440} value={sleepMinutes} onChange={setSleepMinutes} placeholder={t('例如 45')} />
-              </RememberedField>
             )}
 
             {activeType === 'medicine' && (

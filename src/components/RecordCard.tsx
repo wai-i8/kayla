@@ -9,6 +9,7 @@ import {
   formatMedicineNumber,
 } from '../lib/medicine';
 import { formatWeightKg, isRecordDraft } from '../lib/records';
+import { formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 
 const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> = {
@@ -59,7 +60,9 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
     ].filter(Boolean);
     return parts.length ? parts.join(' | ') : t('體溫');
   }
-  if (record.type === 'sleep') return typeof details.sleepMinutes === 'number' ? t('瞓咗 {0} 分鐘', details.sleepMinutes) : t('睡眠');
+  if (record.type === 'sleep') {
+    return typeof details.sleepMinutes === 'number' ? t('瞓咗 {0}', formatSleepDuration(details.sleepMinutes, t)) : t('睡眠');
+  }
   if (record.type === 'medicine') {
     const administration = details.concentration || !isRecordDraft(record)
       ? formatMedicineAdministration(details, language)
