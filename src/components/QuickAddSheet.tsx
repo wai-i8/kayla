@@ -303,7 +303,7 @@ export function QuickAddSheet({
     }
     if (estimatedSleep) {
       if (!validSleepDuration) {
-        setError('請填寫開始時間以儲存預計睡眠。');
+        setError('結束時間未到，請先填寫開始時間。');
         return;
       }
       occurredAt = sleepStartAt(recordTime, sleepMinutes);
@@ -466,7 +466,7 @@ export function QuickAddSheet({
                     }} required />
                   </div>
                   <output className="sleep-duration" aria-live="polite">
-                    <span>{validSleepEnd && sleepEnd > Date.now() ? t('預計睡眠時間') : t('睡眠時間')}</span>
+                    <span>{t('睡眠時間')}</span>
                     <strong>{validSleepDuration ? formatSleepDuration(sleepMinutes, t) : '—'}</strong>
                     {sleepOvernight && <small>{t('開始時間係前一日')}</small>}
                   </output>

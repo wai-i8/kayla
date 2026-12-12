@@ -24,7 +24,7 @@ const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> 
 
 const parentNames = new Map([['laukaiwai19', '爸爸'], ['myymon129', '媽咪']]);
 
-export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LANGUAGE) {
+export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LANGUAGE, now = Date.now()) {
   const t = translator(language);
   const details = record.details || {};
   if (record.type === 'feed') {
@@ -63,7 +63,8 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
   if (record.type === 'sleep') {
     if (typeof details.sleepMinutes !== 'number') return t('睡眠');
     const duration = formatSleepDuration(details.sleepMinutes, t);
-    return estimatedSleepEndAt(record) !== undefined ? t('預計瞓 {0}', duration) : t('瞓咗 {0}', duration);
+    const end = estimatedSleepEndAt(record);
+    return end !== undefined && end > now ? t('睡眠時間 {0}', duration) : t('瞓咗 {0}', duration);
   }
   if (record.type === 'medicine') {
     const administration = details.concentration || !isRecordDraft(record)
@@ -78,12 +79,13 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
 
 interface RecordCardProps {
   record: BabyRecord;
+  now: number;
   compact?: boolean;
   onEdit?: (record: BabyRecord) => void;
   onDelete?: (record: BabyRecord) => void;
 }
 
-export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProps) {
+export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCardProps) {
   const { language, t } = useLanguage();
   const item = meta[record.type] || meta.note;
   const label = t(item.label);
@@ -91,7 +93,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
   const demo = record.id.startsWith('demo-');
   const author = record.createdByLabel || '家庭成員';
   const parentName = parentNames.get(author.trim().toLowerCase());
-  const draft = isRecordDraft(record);
+  const draft = isRecordDraft(record, now);
   const estimatedEnd = estimatedSleepEndAt(record);
   const medicineConcentration = record.type === 'medicine'
     ? formatMedicineConcentration(details, language)
@@ -118,7 +120,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
           <span>{label}</span> <span aria-hidden="true">|</span> <time>{formatTime(estimatedEnd ?? record.occurredAt)}</time>
         </div>
         <div className="record-title-row">
-          <strong>{recordTitle(record, language)}</strong>
+          <strong>{recordTitle(record, language, now)}</strong>
           {draft && estimatedEnd === undefined && <span className="record-draft-badge">{t('待補資料')}</span>}
         </div>
         {!compact && medicineDetail && <p>{medicineDetail}</p>}

@@ -7,7 +7,7 @@ export function sleepStartAt(endedAt: number, minutes: number) {
 }
 
 /** Sleep estimates are drafts with a duration and a recorded start in occurredAt. */
-export function estimatedSleepEndAt(record: BabyRecord) {
+export function estimatedSleepEndAt(record: Pick<BabyRecord, 'type' | 'status' | 'details' | 'occurredAt'>) {
   const minutes = record.details?.sleepMinutes;
   if (record.type !== 'sleep' || record.status !== 'draft' || typeof minutes !== 'number' || minutes < 1 || minutes > 1440 || !Number.isFinite(minutes)) {
     return undefined;

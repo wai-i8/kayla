@@ -1,5 +1,6 @@
 import type { BabyRecord, RecordType } from '../types';
 import { canonicalMedicineConcentration, parseMedicineConcentration } from './medicine';
+import { estimatedSleepEndAt } from './sleep';
 
 type RecordDetails = BabyRecord['details'];
 
@@ -65,7 +66,13 @@ export function isRecordComplete(type: RecordType, details: RecordDetails = {}) 
   return hasText(details.note);
 }
 
-/** Treat malformed legacy/in-flight data defensively as a draft in the UI. */
-export function isRecordDraft(record: Pick<BabyRecord, 'type' | 'details' | 'status'>) {
+export function recordDisplayTime(record: BabyRecord) {
+  return estimatedSleepEndAt(record) ?? record.occurredAt;
+}
+
+/** Pending sleep counts as complete once its scheduled end has passed. */
+export function isRecordDraft(record: Pick<BabyRecord, 'type' | 'details' | 'status' | 'occurredAt'>, now = Date.now()) {
+  const end = estimatedSleepEndAt(record);
+  if (end !== undefined) return end > now;
   return record.status === 'draft' || !isRecordComplete(record.type, record.details || {});
 }

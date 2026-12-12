@@ -8,7 +8,8 @@ import { getDailyGuideTip } from '../data/guides/dailyTips';
 import type { BabyProfile, BabyRecord, RecordFilter } from '../types';
 import { Icon } from '../components/Icon';
 import { formatMedicineAdministration } from '../lib/medicine';
-import { formatWeightKg, isRecordDraft } from '../lib/records';
+import { formatWeightKg, isRecordDraft, recordDisplayTime } from '../lib/records';
+import { useSleepClock } from '../hooks/useSleepClock';
 import { DailyBabyReminders } from '../components/DailyBabyReminders';
 
 interface TodayPageProps {
@@ -29,8 +30,8 @@ function currentGuideFor(days: number) {
   return ageTimelineSections.find((entry) => safeDays >= entry.fromDays && safeDays <= entry.toDays);
 }
 
-function summariseDay(records: BabyRecord[]) {
-  const ordered = [...records].sort((a, b) => b.occurredAt - a.occurredAt);
+function summariseDay(records: BabyRecord[], now: number) {
+  const ordered = [...records].sort((a, b) => recordDisplayTime(b) - recordDisplayTime(a));
   const feeds = ordered.filter((record) => record.type === 'feed');
   const nappies = ordered.filter((record) => record.type === 'nappy');
   return {
@@ -42,7 +43,7 @@ function summariseDay(records: BabyRecord[]) {
     pendingNappies: nappies.filter((record) => !record.details?.nappyType),
     lastFeed: feeds[0],
     lastTemperature: ordered.find((record) => record.type === 'temperature' && !isRecordDraft(record) && typeof record.details?.valueCelsius === 'number'),
-    lastSleep: ordered.find((record) => record.type === 'sleep' && !isRecordDraft(record) && typeof record.details?.sleepMinutes === 'number'),
+    lastSleep: ordered.find((record) => record.type === 'sleep' && !isRecordDraft(record, now) && typeof record.details?.sleepMinutes === 'number'),
     lastMedicine: ordered.find((record) => record.type === 'medicine' && !isRecordDraft(record) && Boolean(record.details?.medicineName)),
     lastWeight: ordered.find((record) => record.type === 'weight' && !isRecordDraft(record) && typeof record.details?.weightKg === 'number'),
   };
@@ -58,12 +59,13 @@ function nappyBreakdown(summary: ReturnType<typeof summariseDay>, t: Translate) 
 
 function formatRecentTime(record: BabyRecord | undefined, now: number, language: Language, t: Translate) {
   if (!record) return t('未有紀錄');
-  const recordDate = dateInputValue(record.occurredAt);
+  const time = recordDisplayTime(record);
+  const recordDate = dateInputValue(time);
   const todayDate = dateInputValue(startOfUkDay(0, now));
   const yesterdayDate = dateInputValue(startOfUkDay(-1, now));
-  if (recordDate === todayDate) return t('今日 {0}', formatTime(record.occurredAt));
-  if (recordDate === yesterdayDate) return t('昨日 {0}', formatTime(record.occurredAt));
-  return `${new Intl.DateTimeFormat(language, { timeZone: 'Europe/London', month: 'numeric', day: 'numeric' }).format(record.occurredAt)} ${formatTime(record.occurredAt)}`;
+  if (recordDate === todayDate) return t('今日 {0}', formatTime(time));
+  if (recordDate === yesterdayDate) return t('昨日 {0}', formatTime(time));
+  return `${new Intl.DateTimeFormat(language, { timeZone: 'Europe/London', month: 'numeric', day: 'numeric' }).format(time)} ${formatTime(time)}`;
 }
 
 function formatSleep(minutes: number | undefined, t: Translate) {
@@ -76,14 +78,18 @@ function formatSleep(minutes: number | undefined, t: Translate) {
 
 export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
   const { language, t } = useLanguage();
-  const now = Date.now();
+  const now = useSleepClock(records);
   const yesterdayStart = startOfUkDay(-1, now);
   const yesterdayDate = dateInputValue(yesterdayStart);
   const todayStart = startOfUkDay(0, now);
   const tomorrowStart = startOfUkDay(1, now);
-  const today = summariseDay(records.filter((record) => record.occurredAt >= todayStart && record.occurredAt < tomorrowStart));
-  const yesterday = summariseDay(records.filter((record) => record.occurredAt >= yesterdayStart && record.occurredAt < todayStart));
-  const latest = summariseDay(records);
+  const recordsBetween = (start: number, end: number) => records.filter((record) => {
+    const time = recordDisplayTime(record);
+    return time >= start && time < end;
+  });
+  const today = summariseDay(recordsBetween(todayStart, tomorrowStart), now);
+  const yesterday = summariseDay(recordsBetween(yesterdayStart, todayStart), now);
+  const latest = summariseDay(records, now);
   const latestWeight = latest.lastWeight?.details.weightKg;
   const weightLabel = latestWeight === undefined ? '' : formatWeightKg(latestWeight);
   const latestMedicineAdministration = latest.lastMedicine

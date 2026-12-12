@@ -2,11 +2,12 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
-import { estimatedSleepEndAt } from '../lib/sleep';
+import { recordDisplayTime } from '../lib/records';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { useSleepClock } from '../hooks/useSleepClock';
 
 interface RecordsPageProps {
   records: BabyRecord[];
@@ -32,6 +33,7 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
 
 export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
+  const now = useSleepClock(records);
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -45,7 +47,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   const grouped = useMemo(() => {
     const ordered = records
       .filter((record) => filter.type === 'all' || record.type === filter.type)
-      .map((record) => ({ record, time: estimatedSleepEndAt(record) ?? record.occurredAt }))
+      .map((record) => ({ record, time: recordDisplayTime(record) }))
       .sort((a, b) => b.time - a.time);
     const groups = new Map<string, BabyRecord[]>();
     for (const { record, time } of ordered) {
@@ -55,7 +57,8 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
     }
     return [...groups.entries()];
   }, [records, filter.type, filter.date]);
-  const yesterdayDate = dateInputValue(startOfUkDay(-1));
+  const todayDate = dateInputValue(now);
+  const yesterdayDate = dateInputValue(startOfUkDay(-1, now));
   const activeDateLabel = filter.date
     ? `${filter.date === yesterdayDate ? t('昨日 | ') : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'), language)}`
     : '';
@@ -98,13 +101,14 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
 
       {grouped.length ? grouped.map(([date, items]) => (
         <section className="record-day" key={date} data-date={date}>
-          <div className="day-heading"><h2>{date === dateInputValue() ? t('今日') : date === yesterdayDate ? t('昨日') : formatLongDate(inputsToTimestamp(date, '12:00'), language)}</h2><span>{t('{0} 項', items.length)}</span></div>
+          <div className="day-heading"><h2>{date === todayDate ? t('今日') : date === yesterdayDate ? t('昨日') : formatLongDate(inputsToTimestamp(date, '12:00'), language)}</h2><span>{t('{0} 項', items.length)}</span></div>
           <div className="record-list">{items.map((record) => {
             const canManage = canManageAll || record.createdBy === currentUserId;
             return (
               <RecordCard
                 key={record.id}
                 record={record}
+                now={now}
                 onEdit={canManage ? onEdit : undefined}
                 onDelete={canManage ? (item) => { setDeleteError(''); setDeleting(item); } : undefined}
               />
