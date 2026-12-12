@@ -375,7 +375,7 @@ export function useKaylaData(user: AuthUser | null) {
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
         ...input,
         details,
-        status: isRecordComplete(input.type, details) ? undefined : 'draft',
+        status: input.status ?? (isRecordComplete(input.type, details) ? undefined : 'draft'),
         createdAt: Date.now(),
         createdBy: user.uid,
         createdByLabel: user.email?.split('@')[0] || '家庭成員',
@@ -423,7 +423,7 @@ export function useKaylaData(user: AuthUser | null) {
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
         ...input,
         details,
-        status: isRecordComplete(input.type, details) ? undefined : 'draft',
+        status: input.status ?? (isRecordComplete(input.type, details) ? undefined : 'draft'),
         createdAt: existing.createdAt,
         createdBy: existing.createdBy,
         createdByLabel: existing.createdByLabel,

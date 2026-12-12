@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
+import { estimatedSleepEndAt } from '../lib/sleep';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
@@ -41,19 +42,19 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   };
   const deleteDialogRef = useDialogFocus(Boolean(deleting), closeDeleteDialog, !deleteBusy);
 
-  const filtered = records.filter((record) => {
-    const matchesType = filter.type === 'all' || record.type === filter.type;
-    const matchesDate = filter.date === null || dateInputValue(record.occurredAt) === filter.date;
-    return matchesType && matchesDate;
-  });
   const grouped = useMemo(() => {
+    const ordered = records
+      .filter((record) => filter.type === 'all' || record.type === filter.type)
+      .map((record) => ({ record, time: estimatedSleepEndAt(record) ?? record.occurredAt }))
+      .sort((a, b) => b.time - a.time);
     const groups = new Map<string, BabyRecord[]>();
-    filtered.forEach((record) => {
-      const key = dateInputValue(record.occurredAt);
+    for (const { record, time } of ordered) {
+      const key = dateInputValue(time);
+      if (filter.date && key !== filter.date) continue;
       groups.set(key, [...(groups.get(key) || []), record]);
-    });
+    }
     return [...groups.entries()];
-  }, [filtered]);
+  }, [records, filter.type, filter.date]);
   const yesterdayDate = dateInputValue(startOfUkDay(-1));
   const activeDateLabel = filter.date
     ? `${filter.date === yesterdayDate ? t('昨日 | ') : ''}${formatLongDate(inputsToTimestamp(filter.date, '12:00'), language)}`

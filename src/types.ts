@@ -109,6 +109,7 @@ export interface BabyRecord {
 export interface NewRecordInput {
   type: RecordType;
   occurredAt: number;
+  status?: BabyRecord['status'];
   details: BabyRecord['details'];
 }
 

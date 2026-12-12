@@ -1,8 +1,18 @@
 import type { Translate } from '../i18n/locale';
+import type { BabyRecord } from '../types';
 import { dateInputValue, inputsToTimestamp, startOfUkDay, timeInputValue } from './date';
 
 export function sleepStartAt(endedAt: number, minutes: number) {
   return endedAt - minutes * 60_000;
+}
+
+/** Sleep estimates are drafts with a duration and a recorded start in occurredAt. */
+export function estimatedSleepEndAt(record: BabyRecord) {
+  const minutes = record.details?.sleepMinutes;
+  if (record.type !== 'sleep' || record.status !== 'draft' || typeof minutes !== 'number' || minutes < 1 || minutes > 1440 || !Number.isFinite(minutes)) {
+    return undefined;
+  }
+  return record.occurredAt + minutes * 60_000;
 }
 
 export function calculateSleepMinutes(endedAt: number, startTime: string) {

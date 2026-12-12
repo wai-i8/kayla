@@ -9,7 +9,7 @@ import {
   formatMedicineNumber,
 } from '../lib/medicine';
 import { formatWeightKg, isRecordDraft } from '../lib/records';
-import { formatSleepDuration } from '../lib/sleep';
+import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 
 const meta: Record<RecordType, { label: string; icon: IconName; tone: string }> = {
@@ -61,7 +61,9 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
     return parts.length ? parts.join(' | ') : t('體溫');
   }
   if (record.type === 'sleep') {
-    return typeof details.sleepMinutes === 'number' ? t('瞓咗 {0}', formatSleepDuration(details.sleepMinutes, t)) : t('睡眠');
+    if (typeof details.sleepMinutes !== 'number') return t('睡眠');
+    const duration = formatSleepDuration(details.sleepMinutes, t);
+    return estimatedSleepEndAt(record) !== undefined ? t('預計瞓 {0}', duration) : t('瞓咗 {0}', duration);
   }
   if (record.type === 'medicine') {
     const administration = details.concentration || !isRecordDraft(record)
@@ -90,6 +92,7 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
   const author = record.createdByLabel || '家庭成員';
   const parentName = parentNames.get(author.trim().toLowerCase());
   const draft = isRecordDraft(record);
+  const estimatedEnd = estimatedSleepEndAt(record);
   const medicineConcentration = record.type === 'medicine'
     ? formatMedicineConcentration(details, language)
     : '';
@@ -112,11 +115,11 @@ export function RecordCard({ record, compact, onEdit, onDelete }: RecordCardProp
       <div className={`record-icon tone-${item.tone}`}><Icon name={item.icon} size={20} /></div>
       <div className="record-copy">
         <div className="record-heading">
-          <span>{label}</span> <span aria-hidden="true">|</span> <time>{formatTime(record.occurredAt)}</time>
+          <span>{label}</span> <span aria-hidden="true">|</span> <time>{formatTime(estimatedEnd ?? record.occurredAt)}</time>
         </div>
         <div className="record-title-row">
           <strong>{recordTitle(record, language)}</strong>
-          {draft && <span className="record-draft-badge">{t('待補資料')}</span>}
+          {draft && estimatedEnd === undefined && <span className="record-draft-badge">{t('待補資料')}</span>}
         </div>
         {!compact && medicineDetail && <p>{medicineDetail}</p>}
         {!compact && record.type === 'nappy' && details.stoolColour && (

@@ -24,7 +24,7 @@ import {
   parseMedicineConcentration,
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
-import { calculateSleepMinutes, formatSleepDuration, sleepStartAt } from '../lib/sleep';
+import { calculateSleepMinutes, estimatedSleepEndAt, formatSleepDuration, sleepStartAt } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { RememberedField } from './RememberedField';
@@ -174,9 +174,10 @@ export function QuickAddSheet({
     resetForm();
     if (editingRecord) {
       const details = editingRecord.details;
+      const recordedTime = estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt;
       setType(editingRecord.type);
-      setDate(dateInputValue(editingRecord.occurredAt));
-      setTime(timeInputValue(editingRecord.occurredAt));
+      setDate(dateInputValue(recordedTime));
+      setTime(timeInputValue(recordedTime));
       setMethod(details.method || '');
       setSide(details.side || '');
       setAmountMl(numberInputValue(details.amountMl));
@@ -187,7 +188,7 @@ export function QuickAddSheet({
       setMeasurementSite(details.measurementSite || '');
       if (editingRecord.type === 'sleep' && typeof details.sleepMinutes === 'number' && details.sleepMinutes >= 1 && details.sleepMinutes <= 1440) {
         setSleepStart({
-          time: timeInputValue(sleepStartAt(editingRecord.occurredAt, details.sleepMinutes)),
+          time: timeInputValue(sleepStartAt(recordedTime, details.sleepMinutes)),
           durationMinutes: details.sleepMinutes,
         });
       }
@@ -212,12 +213,14 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
-  const previousSleep = editingRecord?.type === 'sleep' ? editingRecord : undefined;
-  const sleepEndUnchanged = previousSleep
-    && date === dateInputValue(previousSleep.occurredAt)
-    && time === timeInputValue(previousSleep.occurredAt);
+  const previousSleepEnd = editingRecord?.type === 'sleep'
+    ? (estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt)
+    : undefined;
+  const sleepEndUnchanged = previousSleepEnd !== undefined
+    && date === dateInputValue(previousSleepEnd)
+    && time === timeInputValue(previousSleepEnd);
   const sleepEnd = activeType === 'sleep' && /^\d{4}-\d{2}-\d{2}$/.test(date) && time
-    ? (sleepEndUnchanged ? previousSleep.occurredAt : inputsToTimestamp(date, time))
+    ? (sleepEndUnchanged ? previousSleepEnd : inputsToTimestamp(date, time))
     : undefined;
   const validSleepEnd = sleepEnd !== undefined && Number.isFinite(sleepEnd) && dateInputValue(sleepEnd) === date && timeInputValue(sleepEnd) === time;
   const sleepMinutes = validSleepEnd && sleepStart.time
@@ -235,13 +238,16 @@ export function QuickAddSheet({
       setError('睡眠結束時間無效，請重新選擇。');
       return;
     }
-    const occurredAt = sleepEnd ?? inputsToTimestamp(date, time);
-    if (!Number.isFinite(occurredAt) || occurredAt > Date.now() + 10 * 60_000) {
+    const now = Date.now();
+    const recordTime = sleepEnd ?? inputsToTimestamp(date, time);
+    if (!Number.isFinite(recordTime) || (recordType !== 'sleep' && recordTime > now + 10 * 60_000)) {
       setError('紀錄時間唔可以係未來時間。');
       return;
     }
 
     const details: NewRecordInput['details'] = {};
+    const estimatedSleep = recordType === 'sleep' && recordTime > now;
+    let occurredAt = recordTime;
     if (note.trim()) details.note = note.trim();
 
     if (recordType === 'feed') {
@@ -294,6 +300,17 @@ export function QuickAddSheet({
         return;
       }
       details.sleepMinutes = sleepMinutes;
+    }
+    if (estimatedSleep) {
+      if (!validSleepDuration) {
+        setError('請填寫開始時間以儲存預計睡眠。');
+        return;
+      }
+      occurredAt = sleepStartAt(recordTime, sleepMinutes);
+      if (occurredAt > now) {
+        setError('睡眠開始時間唔可以係未來時間。');
+        return;
+      }
     }
     if (recordType === 'medicine') {
       const hasAnyMedicineDetails = Boolean(
@@ -362,7 +379,8 @@ export function QuickAddSheet({
     setSaving(true);
     setError('');
     try {
-      const input = { type: recordType, occurredAt, details };
+      const input: NewRecordInput = { type: recordType, occurredAt, details };
+      if (estimatedSleep) input.status = 'draft';
       if (editingRecord) {
         await onUpdate(editingRecord.id, input);
       } else {
@@ -422,7 +440,7 @@ export function QuickAddSheet({
             <div className={activeType === 'sleep' ? 'record-date-time sleep-date-time' : 'record-date-time'}>
               <label className="field">
                 <span>{activeType === 'sleep' ? t('結束日期') : t('日期')}</span>
-                <input type="date" min="2020-01-01" max={dateInputValue()} value={date} onChange={(event) => {
+                <input type="date" min="2020-01-01" max={activeType === 'sleep' ? undefined : dateInputValue()} value={date} onChange={(event) => {
                   setDate(event.target.value);
                   if (activeType === 'sleep') setSleepStart(({ time: startTime }) => ({ time: startTime }));
                 }} required />
@@ -448,7 +466,7 @@ export function QuickAddSheet({
                     }} required />
                   </div>
                   <output className="sleep-duration" aria-live="polite">
-                    <span>{t('睡眠時間')}</span>
+                    <span>{validSleepEnd && sleepEnd > Date.now() ? t('預計睡眠時間') : t('睡眠時間')}</span>
                     <strong>{validSleepDuration ? formatSleepDuration(sleepMinutes, t) : '—'}</strong>
                     {sleepOvernight && <small>{t('開始時間係前一日')}</small>}
                   </output>
