@@ -92,6 +92,7 @@ export function QuickAddSheet({
   const [method, setMethod] = useState<'breast' | 'formula' | 'expressed' | ''>('');
   const [side, setSide] = useState<'left' | 'right' | 'both' | ''>('');
   const [pouredMl, setPouredMl] = useState('');
+  const [topUpMl, setTopUpMl] = useState('0');
   const [leftoverMl, setLeftoverMl] = useState('0');
   const [milkEdited, setMilkEdited] = useState(false);
   const [nappyType, setNappyType] = useState<'wet' | 'dirty' | 'both' | ''>('');
@@ -123,6 +124,7 @@ export function QuickAddSheet({
     setMethod('');
     setSide('');
     setPouredMl('');
+    setTopUpMl('0');
     setLeftoverMl('0');
     setMilkEdited(false);
     setNappyType('');
@@ -230,10 +232,13 @@ export function QuickAddSheet({
   const validDuration = intervalMinutes !== undefined && intervalMinutes >= 1 && intervalMinutes <= (isFeed ? 300 : 1440);
   const overnight = validDuration && intervalEnd !== undefined && dateInputValue(intervalStartAt(intervalEnd, intervalMinutes)) !== date;
   const poured = pouredMl ? Number(pouredMl) : undefined;
+  const topUp = Number(topUpMl);
   const leftover = Number(leftoverMl);
-  const validVolume = poured !== undefined && poured >= 1 && poured <= 1000 && leftover >= 0 && leftover <= poured;
+  const totalPoured = poured === undefined ? undefined : Number((poured + topUp).toFixed(1));
+  const validVolume = poured !== undefined && poured >= 1 && poured <= 1000
+    && topUp >= 0 && topUp <= 1000 && totalPoured !== undefined && leftover >= 0 && leftover <= totalPoured;
   const drunk = validVolume
-    ? Number((poured - leftover).toFixed(1))
+    ? Number((totalPoured - leftover).toFixed(1))
     : !milkEdited && editingRecord?.type === 'feed' ? editingRecord.details.amountMl : undefined;
 
   const submit = async (event: FormEvent) => {
@@ -270,11 +275,15 @@ export function QuickAddSheet({
       }
 
       if (showAmount) {
-        if ((poured !== undefined || leftover > 0) && !validVolume) {
-          setError(poured === undefined ? '請先輸入斟奶量。' : '飲剩奶量唔可以多過斟奶量。');
+        if ((poured !== undefined || topUp > 0 || leftover > 0) && !validVolume) {
+          setError(poured === undefined ? '請先輸入斟奶量。' : '飲剩奶量唔可以多過斟奶量加追加奶量。');
           return;
         }
         if (drunk !== undefined) {
+          if (drunk > 1000) {
+            setError('實際飲量唔可以多過 1000 mL。');
+            return;
+          }
           if (drunk >= 1) {
             details.amountMl = drunk;
           } else {
@@ -522,7 +531,8 @@ export function QuickAddSheet({
                   >
                     <div className="record-inline-pair">
                       <StepInput type="number" label={t('斟奶量（mL）')} min={1} max={1000} allowTenths value={pouredMl} onChange={(value) => { setPouredMl(value); setMilkEdited(true); }} placeholder={t('例如 90')} />
-                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={1000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
+                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={2000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
+                      <StepInput type="number" label={t('追加奶量（mL）')} min={0} max={1000} allowTenths value={topUpMl} onChange={(value) => { setTopUpMl(value); setMilkEdited(true); }} placeholder="0" />
                     </div>
                     <output className="record-result" aria-live="polite">
                       <span>{t('實際飲量')}</span>
