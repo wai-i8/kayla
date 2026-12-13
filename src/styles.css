@@ -776,44 +776,33 @@ button.side-brand {
 .quick-grid .record-icon { width: 34px; height: 34px; }
 .quick-grid strong { font-size: 13px; overflow-wrap: anywhere; }
 .quick-grid > button > svg { color: var(--soft-muted); }
-.record-form { --record-number-width: 6.5rem; display: grid; gap: 10px; }
+.record-form { --record-column-gap: 24px; display: grid; gap: 12px; }
 .step-field { min-width: 0; }
 .record-form .field { min-width: 0; grid-template-columns: fit-content(45%) minmax(0, 1fr); align-items: center; gap: 8px; }
-.record-form :is(.step-field, .record-compact-field) { grid-template-columns: fit-content(45%) minmax(0, max-content); justify-content: start; }
-.record-form .field :is(input, select, textarea) { min-width: 0; min-height: 44px; padding: 8px 10px; }
-.record-form .field > input[type='number'] { width: var(--record-number-width); max-width: 100%; text-align: center; }
-.record-form .field > input:not([type]) { max-width: 22rem; }
-.record-form .field select { max-width: 9rem; padding-inline-end: 27px; background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; text-align: center; text-overflow: ellipsis; }
-.record-form .step-control { width: 9rem; max-width: 100%; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; }
+.record-form .field :is(input, select, textarea) { min-width: 0; min-height: 46px; padding: 8px 10px; }
+.record-form .field > input[type='number'] { text-align: center; }
+.record-form .field select { padding-inline-end: 27px; background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; text-align: center; text-overflow: ellipsis; }
+.record-form .step-control { max-width: 100%; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; }
 .record-form .step-control input { min-height: 42px; padding: 0 2px; }
-.record-form .record-note { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.record-form :is(.record-note, .record-text-field) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .record-note textarea { resize: vertical; }
-.record-date-time, .record-measurements { display: grid; gap: 10px 14px; }
+.record-date-time, .record-measurements, .sleep-times { display: grid; gap: 10px var(--record-column-gap); }
 .record-date-time { align-items: center; }
-.record-date-time > .field { grid-template-columns: max-content minmax(0, max-content); }
-.record-date-time input[type='date'] { width: 8.5rem; max-width: 100%; }
-.record-date-time .step-control { width: 11.5rem; }
+.record-date-time > .field { grid-template-columns: max-content minmax(0, 1fr); }
 .record-measurements { align-items: start; }
-.record-date-time, .record-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.feed-form { gap: 12px; }
-.feed-form .record-date-time > .field { grid-template-columns: max-content minmax(0, 1fr); }
-.feed-form .record-date-time :is(input[type='date'], .step-control) { width: 100%; }
-:is(.feed-form .record-date-time, .sleep-date-time) :is(input[type='date'], input[type='time']) {
+.record-date-time, .record-pair, .sleep-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-date-time :is(input[type='date'], input[type='time']) {
   -webkit-appearance: none;
   appearance: none;
   display: block;
   max-width: 100%;
 }
-:is(.feed-form .record-date-time, .sleep-date-time) :is(input[type='date'], input[type='time'])::-webkit-date-and-time-value { min-width: 0; margin: 0; }
-.feed-form .record-date-time input[type='date'] { min-height: 46px; }
-.feed-form .record-date-time input[type='date']::-webkit-date-and-time-value { text-align: start; }
-.feed-form .record-measurements .step-field { grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr); }
-.feed-form .record-measurements .step-control { width: 100%; max-width: 16rem; }
+.record-date-time :is(input[type='date'], input[type='time'])::-webkit-date-and-time-value { min-width: 0; margin: 0; }
+.record-date-time input[type='date']::-webkit-date-and-time-value { text-align: start; }
+.record-measurements :is(.step-field, .record-compact-field) { grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr); }
 .sleep-date-time { grid-template-columns: minmax(0, 1fr); }
-.sleep-date-time input[type='date'] { width: 12rem; min-height: 46px; }
-.sleep-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sleep-date-time > .field { width: calc((100% - var(--record-column-gap)) / 2); }
 .sleep-times .step-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.sleep-times .step-control { width: 100%; }
 .sleep-duration { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sage-soft); color: var(--sage-dark); }
 .sleep-duration > span { font-size: 12px; font-weight: 700; }
 .sleep-duration > strong { font-size: 16px; }
@@ -829,21 +818,21 @@ button.side-brand {
 .step-control button:disabled { opacity: .4; cursor: default; }
 .segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-hover); }
 .segmented button { min-height: 40px; padding: 5px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
-.record-form .segmented { display: flex; flex-wrap: wrap; justify-self: start; max-width: 100%; padding: 3px; }
+.record-form .segmented { grid-auto-columns: minmax(min-content, 1fr); margin-block: 4px; padding: 3px; }
 .record-form .segmented button { min-width: 44px; padding-inline: clamp(5px, 1.5vw, 9px); }
-.record-form .feed-method { display: grid; grid-auto-columns: minmax(min-content, 1fr); justify-self: stretch; margin-block: 4px; }
 .segmented button.selected { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(36,51,47,.08); }
 .inline-warning { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: 10px; line-height: 1.6; }
 .inline-warning svg { flex: 0 0 auto; margin-top: 1px; }
 .medicine-fields { display: grid; gap: 8px; }
-.medicine-field-group { min-width: 0; margin: 0; padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 14px; }
-.medicine-field-group legend { padding: 0 5px; color: var(--ink); font-size: 13px; font-weight: 800; }
+.medicine-field-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.medicine-field-group legend { padding: 0; color: var(--ink); font-size: 13px; font-weight: 800; }
 .medicine-field-group > p { margin: 0 0 6px; color: var(--soft-muted); font-size: 10px; line-height: 1.5; }
-.medicine-quantity { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: center; gap: 8px; }
-.medicine-quantity > .field { grid-template-columns: minmax(0, 1fr) minmax(0, var(--record-number-width)); }
+.medicine-field-group .record-pair { align-items: end; }
+.medicine-quantity { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; align-items: end; gap: 8px; }
+.medicine-quantity > .field { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .medicine-quantity > label > span { overflow-wrap: anywhere; }
-.record-form .medicine-unit { grid-template-columns: minmax(62px, 1fr); }
-.medicine-calculation { display: grid; min-height: 44px; grid-template-columns: auto auto; justify-self: center; align-items: center; gap: 3px 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--sage-soft); color: var(--sage-dark); }
+.record-form .medicine-unit { grid-template-columns: minmax(0, 1fr); }
+.medicine-calculation { display: grid; min-height: 46px; grid-template-columns: 1fr auto; align-self: end; align-items: center; gap: 3px 12px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 13px; background: var(--sage-soft); color: var(--sage-dark); }
 .medicine-calculation > span { font-size: 11px; font-weight: 800; }
 .medicine-calculation > strong { font-size: 18px; }
 .medicine-calculation > small { grid-column: 1 / -1; color: var(--muted); font-size: 9px; line-height: 1.5; }
@@ -1084,17 +1073,15 @@ button.side-brand {
   .quick-add-backdrop { align-items: center; }
 }
 @media (max-width: 520px) {
-  .record-date-time, .record-pair { grid-template-columns: minmax(0, 1fr); }
-  .feed-form .record-date-time { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); column-gap: 8px; }
-  .feed-form .record-date-time > .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .feed-form .record-date-time input[type='date'] { padding-inline: 4px; }
-  .feed-form .record-date-time .step-control, .sleep-times .step-control {
+  .record-form { --record-column-gap: 8px; }
+  .record-pair { grid-template-columns: minmax(0, 1fr); }
+  .record-date-time:not(.sleep-date-time) { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); }
+  .record-date-time > .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .record-date-time input[type='date'] { padding-inline: 4px; }
+  .record-date-time .step-control {
     --time-button-width: clamp(24px, 7.5vw, 32px);
     grid-template-columns: var(--time-button-width) minmax(0, 1fr) var(--time-button-width);
   }
-}
-@media (width > 520px) {
-  .feed-form :is(.record-date-time, .record-measurements) { column-gap: 24px; }
 }
 .read-only-notice svg { flex: 0 0 auto; margin-top: 1px; }
 .settings-side { display: grid; gap: 15px; }

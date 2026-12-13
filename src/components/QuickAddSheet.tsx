@@ -436,7 +436,7 @@ export function QuickAddSheet({
             ))}
           </div>
         ) : (
-          <form className={activeType === 'feed' ? 'record-form feed-form' : 'record-form'} onSubmit={submit}>
+          <form className="record-form" onSubmit={submit}>
             <div className={activeType === 'sleep' ? 'record-date-time sleep-date-time' : 'record-date-time'}>
               <label className="field">
                 <span>{activeType === 'sleep' ? t('結束日期') : t('日期')}</span>
@@ -478,7 +478,7 @@ export function QuickAddSheet({
 
             {activeType === 'feed' && (
               <>
-                <div className="segmented feed-method" role="group" aria-label={t('餵奶方式')}>
+                <div className="segmented" role="group" aria-label={t('餵奶方式')}>
                   {([['', t('未填')], ['breast', t('母乳')], ['formula', t('配方奶')], ['expressed', t('泵奶')]] as const).map(([value, label]) => (
                     <button type="button" key={value || 'blank'} className={method === value ? 'selected' : ''} aria-pressed={method === value} onClick={() => setMethod(value)}>{label}</button>
                   ))}
@@ -537,7 +537,7 @@ export function QuickAddSheet({
                     onSelect={(option) => setStoolColour(String(option.value))}
                     onDelete={onDeleteQuickOption}
                   >
-                    <label className="field"><span>{t('便便顏色')}</span><input value={stoolColour} onChange={(event) => setStoolColour(event.target.value)} maxLength={80} placeholder={t('例如 黃色、綠色')} /></label>
+                    <label className="field record-text-field"><span>{t('便便顏色')}</span><input value={stoolColour} onChange={(event) => setStoolColour(event.target.value)} maxLength={80} placeholder={t('例如 黃色、綠色')} /></label>
                   </RememberedField>
                 )}
               </>
@@ -594,7 +594,7 @@ export function QuickAddSheet({
                   onDelete={onDeleteQuickOption}
                 >
                   <div className="medicine-fields">
-                    <label className="field"><span>{t('藥物名稱')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} maxLength={120} placeholder={t('依藥物標籤填寫')} /></label>
+                    <label className="field record-text-field"><span>{t('藥物名稱')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} maxLength={120} placeholder={t('依藥物標籤填寫')} /></label>
                     <fieldset className="medicine-field-group">
                       <legend>{t('濃度')}</legend>
                       <p>{t('照藥物標籤填寫，例如：120 mg / 5 mL')}</p>
@@ -630,17 +630,19 @@ export function QuickAddSheet({
             )}
 
             {activeType === 'weight' && (
-              <RememberedField
-                field="weightKg"
-                label={t('體重')}
-                suffix="kg"
-                options={quickOptions.weightKg}
-                selectedValue={weightKg ? Number(weightKg) : undefined}
-                onSelect={(option) => setWeightKg(String(option.value))}
-                onDelete={onDeleteQuickOption}
-              >
-                <label className="field record-compact-field"><span>{t('體重（kg）')}</span><input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={weightKg} onChange={(event) => setWeightKg(event.target.value)} placeholder={t('例如 3.65')} /></label>
-              </RememberedField>
+              <div className="record-measurements record-pair">
+                <RememberedField
+                  field="weightKg"
+                  label={t('體重')}
+                  suffix="kg"
+                  options={quickOptions.weightKg}
+                  selectedValue={weightKg ? Number(weightKg) : undefined}
+                  onSelect={(option) => setWeightKg(String(option.value))}
+                  onDelete={onDeleteQuickOption}
+                >
+                  <label className="field record-compact-field"><span>{t('體重（kg）')}</span><input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={weightKg} onChange={(event) => setWeightKg(event.target.value)} placeholder={t('例如 3.65')} /></label>
+                </RememberedField>
+              </div>
             )}
 
             <RememberedField
