@@ -11,7 +11,7 @@ interface SharedProps {
 
 type StepInputProps = SharedProps & (
   { type: 'time' }
-  | { type: 'number'; min: number; max: number; allowTenths?: boolean; placeholder?: string }
+  | { type: 'number'; min: number; max: number; allowTenths?: boolean; placeholder?: string; compactUnit?: string }
 );
 
 function adjustedValue(props: StepInputProps, value: string, direction: number) {
@@ -29,6 +29,7 @@ function adjustedValue(props: StepInputProps, value: string, direction: number) 
 export function StepInput(props: StepInputProps) {
   const { t } = useLanguage();
   const { label, value, onChange, disabled, required } = props;
+  const compactUnit = props.type === 'number' && props.compactUnit;
   const id = useId();
   const controlRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,13 +50,11 @@ export function StepInput(props: StepInputProps) {
     const onWheel = (event: WheelEvent) => {
       if (!event.deltaY || event.ctrlKey || inputRef.current?.matches(':disabled')) return;
       event.preventDefault();
-      // Times follow the scroll direction, starting with the previous minute on wheel up.
-      const direction = Math.sign(event.deltaY) * (props.type === 'time' ? 1 : -1);
-      adjustRef.current(direction);
+      adjustRef.current(Math.sign(event.deltaY));
     };
     control.addEventListener('wheel', onWheel, { passive: false });
     return () => control.removeEventListener('wheel', onWheel);
-  }, [props.type]);
+  }, []);
 
   const numberProps = props.type === 'number' ? {
     min: props.min,
@@ -67,8 +66,8 @@ export function StepInput(props: StepInputProps) {
 
   return (
     <div className="field step-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="step-control" ref={controlRef}>
+      <label className={compactUnit ? 'sr-only' : undefined} htmlFor={id}>{label}</label>
+      <div className={compactUnit ? 'step-control step-compact' : 'step-control'} ref={controlRef}>
         <button type="button" aria-label={t('減少{0}', label)} disabled={disabled || Boolean(numberProps && value && Number(value) <= numberProps.min)} onClick={() => adjust(-1)}>−</button>
         <input
           {...numberProps}
@@ -85,6 +84,7 @@ export function StepInput(props: StepInputProps) {
             adjust(event.key === 'ArrowUp' ? 1 : -1);
           }}
         />
+        {compactUnit && <label htmlFor={id} aria-hidden="true">{compactUnit}</label>}
         <button type="button" aria-label={t('增加{0}', label)} disabled={disabled || Boolean(numberProps && value && Number(value) >= numberProps.max)} onClick={() => adjust(1)}>+</button>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { ageTimelineSections } from '../data/guides/timeline';
 import { getDailyGuideTip } from '../data/guides/dailyTips';
 import type { BabyProfile, BabyRecord, RecordFilter } from '../types';
 import { Icon } from '../components/Icon';
+import { StepInput } from '../components/StepInput';
 import { formatMedicineAdministration } from '../lib/medicine';
 import { formatWeightKg, isRecordDraft, recordDisplayTime } from '../lib/records';
 import { useSleepClock } from '../hooks/useSleepClock';
@@ -17,7 +18,8 @@ interface TodayPageProps {
   profile: BabyProfile | null;
   records: BabyRecord[];
   onAdd: () => void;
-  onStartFeed: () => Promise<void>;
+  onAddNappy: () => void;
+  onStartFeed: (amountMl?: number) => Promise<void>;
   pendingFeed?: BabyRecord;
   onFinishFeed: (recordId: string) => Promise<void>;
   onOpenRecords: (filter: RecordFilter) => void;
@@ -80,9 +82,10 @@ function formatSleep(minutes: number | undefined, t: Translate) {
   return remainder ? t('{0}時{1}分', hours, remainder) : t('{0}小時', hours);
 }
 
-export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, onFinishFeed, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
+export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pendingFeed, onFinishFeed, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
   const { language, t } = useLanguage();
   const [feedStatus, setFeedStatus] = useState<'idle' | 'saving' | 'started' | 'finished' | 'error'>('idle');
+  const [editedFeedAmount, setEditedFeedAmount] = useState<string | null>(null);
   const feedBusy = useRef(false);
   const now = useSleepClock(records);
   const yesterdayStart = startOfUkDay(-1, now);
@@ -96,6 +99,8 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
   const today = summariseDay(recordsBetween(todayStart, tomorrowStart), now);
   const yesterday = summariseDay(recordsBetween(yesterdayStart, todayStart), now);
   const latest = summariseDay(records, now);
+  const lastAmount = latest.feeds.find((feed) => feed.details.amountMl !== undefined)?.details.amountMl;
+  const feedAmount = editedFeedAmount ?? String(lastAmount ?? '');
   const latestWeight = latest.lastWeight?.details.weightKg;
   const weightLabel = latestWeight === undefined ? '' : formatWeightKg(latestWeight);
   const latestMedicineAdministration = latest.lastMedicine
@@ -124,7 +129,8 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
         await onFinishFeed(pendingFeed.id);
         setFeedStatus('finished');
       } else {
-        await onStartFeed();
+        await onStartFeed(feedAmount ? Number(feedAmount) : undefined);
+        setEditedFeedAmount(null);
         setFeedStatus('started');
       }
     } catch {
@@ -136,18 +142,25 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
 
   const feedCard = (
     <div className="stat-card feed-stat-card">
-      <button type="button" className="stat-top feed-stat-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
+      <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
         <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
         <span>{t('餵奶')}</span>
-        <span className="stat-action" aria-hidden="true"><Icon name="chevron" size={15} /></span>
       </button>
-      <div className="feed-stat-count-row">
+      <div className="stat-count-row">
         <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
-        <button type="button" className="primary-button feed-start-button" disabled={feedStatus === 'saving'} onClick={toggleFeed}>
-          {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
-        </button>
+        {!pendingFeed && <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>}
+        <form className="stat-actions" onSubmit={(event) => { event.preventDefault(); void toggleFeed(); }}>
+          {pendingFeed ? (
+            pendingFeed.details.amountMl !== undefined && <span>{pendingFeed.details.amountMl} mL</span>
+          ) : (
+            <StepInput type="number" label={t('奶量（mL，可留空）')} compactUnit="mL" placeholder="—"
+              min={1} max={1000} allowTenths value={feedAmount} onChange={setEditedFeedAmount} disabled={feedStatus === 'saving'} />
+          )}
+          <button type="submit" className="primary-button stat-log-button feed-start-button" disabled={feedStatus === 'saving'}>
+            {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
+          </button>
+        </form>
       </div>
-      {!pendingFeed && <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>}
       <span className="sr-only" role="status">
         {feedStatus === 'started' && t('已記低餵奶開始時間')}
         {feedStatus === 'finished' && t('已記低餵奶結束時間，待補資料')}
@@ -197,11 +210,17 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
 
           <section className="stat-grid" aria-label={t('今日摘要；選擇類型查看紀錄')}>
             {feedCard}
-            <button type="button" className="stat-card" data-testid="open-records-nappy" aria-label={t('查看尿片紀錄；今日已有 {0} 塊；{1}', today.nappies.length, todayNappyBreakdown)} onClick={() => onOpenRecords({ type: 'nappy', date: null })}>
-              <span className="stat-top"><span className="record-icon tone-sage"><Icon name="nappy" size={19} /></span><span>{t('尿片')}</span><span className="stat-action" aria-hidden="true"><Icon name="chevron" size={15} /></span></span>
-              <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
-              <span className="stat-detail">{todayNappyBreakdown}</span>
-            </button>
+            <div className="stat-card nappy-stat-card">
+              <button type="button" className="stat-top stat-history-link" data-testid="open-records-nappy" aria-label={t('查看尿片紀錄；今日已有 {0} 塊；{1}', today.nappies.length, todayNappyBreakdown)} onClick={() => onOpenRecords({ type: 'nappy', date: null })}>
+                <span className="record-icon tone-sage"><Icon name="nappy" size={19} /></span>
+                <span>{t('尿片')}</span>
+              </button>
+              <div className="stat-count-row">
+                <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
+                <span className="stat-detail">{todayNappyBreakdown}</span>
+                <button type="button" className="primary-button stat-actions stat-log-button" onClick={onAddNappy} aria-label={t('記一筆尿片')}>{t('記一筆')}</button>
+              </div>
+            </div>
             <div className="recent-stat-grid" role="group" data-testid="recent-records" aria-label={t('最近體溫、睡眠、藥物及體重紀錄')}>
               <button type="button" className="recent-stat-card" data-testid="open-records-temperature" aria-label={t('查看體溫紀錄；最近 {0}{1}；{2}', latest.lastTemperature?.details.valueCelsius?.toFixed(1) || t('未有紀錄'), latest.lastTemperature ? t(' 度') : '', recentTime(latest.lastTemperature))} onClick={() => onOpenRecords({ type: 'temperature', date: null })}>
                 <span className="record-icon tone-rose" aria-hidden="true"><Icon name="temperature" size={18} /></span>

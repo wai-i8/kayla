@@ -79,14 +79,13 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
 
   return (
     <div className="page records-page">
-      <header className="page-header">
-        <div><p className="eyebrow">FAMILY LOG</p><h1>{t('日常紀錄')}</h1><p>{t('所有照顧者輸入會按時間排列。')}</p></div>
+      <header className="records-toolbar">
+        <h1 className="sr-only">{t('日常紀錄')}</h1>
+        <div className="filter-scroller" role="group" aria-label={t('篩選紀錄')}>
+          {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => onFilterChange({ ...filter, type: item.value })}>{t(item.label)}</button>)}
+        </div>
         <button className="primary-button desktop-action" onClick={onAdd}><Icon name="plus" size={18} />{t('新增紀錄')}</button>
       </header>
-
-      <div className="filter-scroller" role="group" aria-label={t('篩選紀錄')}>
-        {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => onFilterChange({ ...filter, type: item.value })}>{t(item.label)}</button>)}
-      </div>
 
       {filter.date && (
         <div className="active-date-filter" data-testid="records-date-filter" data-date={filter.date} aria-label={t('已套用日期篩選')}>

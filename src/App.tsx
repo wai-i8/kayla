@@ -6,7 +6,7 @@ import { useKaylaPhotos } from './hooks/useKaylaPhotos';
 import { useOwnerRole } from './hooks/useOwnerRole';
 import { isFeedStartDraft } from './lib/records';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
-import type { BabyRecord, RecordFilter, ViewKey } from './types';
+import type { BabyRecord, RecordFilter, RecordType, ViewKey } from './types';
 import { LoginScreen } from './components/LoginScreen';
 import { BottomNavigation, SideNavigation } from './components/Navigation';
 import { QuickAddSheet } from './components/QuickAddSheet';
@@ -34,8 +34,9 @@ export default function App() {
   const [view, setView] = useState<ViewKey>(
     import.meta.env.DEV && allowedViews.includes(previewView as ViewKey) ? (previewView as ViewKey) : 'today',
   );
-  const [quickAddOpen, setQuickAddOpen] = useState(import.meta.env.DEV && previewParams.has('add'));
-  const [editingRecord, setEditingRecord] = useState<BabyRecord | null>(null);
+  const [quickAdd, setQuickAdd] = useState<{ initialType?: RecordType; editingRecord?: BabyRecord } | null>(
+    import.meta.env.DEV && previewParams.has('add') ? {} : null,
+  );
   const [recordsFilter, setRecordsFilter] = useState<RecordFilter>({ type: 'all', date: null });
   const [guideFocus, setGuideFocus] = useState<string | null>(
     import.meta.env.DEV ? previewParams.get('section') : null,
@@ -88,18 +89,9 @@ export default function App() {
 
   const clearGuideFocus = useCallback(() => setGuideFocus(null), []);
 
-  const openQuickAdd = () => {
-    setEditingRecord(null);
-    setQuickAddOpen(true);
-  };
-  const openEditRecord = (record: BabyRecord) => {
-    setEditingRecord(record);
-    setQuickAddOpen(true);
-  };
-  const closeQuickAdd = () => {
-    setQuickAddOpen(false);
-    setEditingRecord(null);
-  };
+  const openQuickAdd = () => setQuickAdd({});
+  const openEditRecord = (editingRecord: BabyRecord) => setQuickAdd({ editingRecord });
+  const closeQuickAdd = () => setQuickAdd(null);
 
   if (authState.loading) {
     return <div className="app-loading"><span className="brand-mark">K</span><p>{t('正在確認私人登入…')}</p></div>;
@@ -109,7 +101,10 @@ export default function App() {
   const pendingFeed = data.records.find((record) => (
     isFeedStartDraft(record) && (isOwner || record.createdBy === authState.user?.uid)
   ));
-  const startFeed = () => data.addRecord({ type: 'feed', occurredAt: Date.now(), feedStarted: true, details: {} });
+  const startFeed = (amountMl?: number) => data.addRecord({
+    type: 'feed', occurredAt: Date.now(), feedStarted: true, status: 'draft',
+    details: { method: 'formula', amountMl },
+  });
 
   return (
     <div className="app-shell">
@@ -131,7 +126,7 @@ export default function App() {
             <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
           ) : (
             <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
-              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
+              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
               {view === 'records' && <RecordsPage records={data.records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onEdit={openEditRecord} onDelete={data.deleteRecord} />}
               {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
               {view === 'calendar' && (
@@ -158,8 +153,9 @@ export default function App() {
 
       <BottomNavigation active={view} onChange={changeView} onAdd={openQuickAdd} />
       <QuickAddSheet
-        open={quickAddOpen}
-        editingRecord={editingRecord}
+        open={quickAdd !== null}
+        initialType={quickAdd?.initialType}
+        editingRecord={quickAdd?.editingRecord}
         quickOptions={data.quickOptions}
         onClose={closeQuickAdd}
         onSave={data.addRecord}

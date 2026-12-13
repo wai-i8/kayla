@@ -1,6 +1,6 @@
 import { useLanguage } from '../i18n/LanguageProvider';
 import type { Language } from '../i18n/locale';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { BabyRecord } from '../types';
 import { dateInputValue, formatTime } from '../lib/date';
@@ -158,7 +158,6 @@ function VolumePlot({ points, grouping }: { points: FeedVolumePoint[]; grouping:
 
 export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[]; initialDate: string | null }) {
   const { language, t } = useLanguage();
-  const titleId = useId();
   const today = dateInputValue();
   const [period, setPeriod] = useState<FeedPeriod>(initialDate ? 'date' : '7days');
   const [grouping, setGrouping] = useState<FeedGrouping>(initialDate ? 'meal' : 'day');
@@ -170,15 +169,16 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
   const total = points.reduce((sum, point) => sum + (point.amountMl ?? 0), 0);
 
   return (
-    <section className="feed-volume-card" aria-labelledby={titleId}>
-      <header className="feed-volume-header">
-        <div className="feed-volume-title">
+    <details className="feed-volume-card">
+      <summary>
+        <h2 className="feed-volume-title">
           <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
-          <div>
-            <h2 id={titleId}>{t('奶量走勢')}</h2>
-            {range && <p>{rangeLabel(range, language)}</p>}
-          </div>
-        </div>
+          {t('奶量走勢')}
+          <Icon className="feed-volume-chevron" name="chevron" size={19} />
+        </h2>
+      </summary>
+      <header className="feed-volume-header">
+        {range && <p>{rangeLabel(range, language)}</p>}
         <div className="feed-volume-total">
           <span>{t('已記錄奶量')}</span>
           {total > 0 ? <strong>{numbers.format(total)} <small>mL</small></strong> : <strong>—</strong>}
@@ -228,6 +228,6 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
           {range ? t('呢個時段未有填奶量嘅紀錄。') : period === 'date' ? t('請揀有效嘅日期。') : t('請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。')}
         </p>
       )}
-    </section>
+    </details>
   );
 }

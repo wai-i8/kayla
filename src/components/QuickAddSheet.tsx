@@ -33,6 +33,7 @@ import { StepInput } from './StepInput';
 
 interface QuickAddSheetProps {
   open: boolean;
+  initialType?: RecordType;
   onClose: () => void;
   onSave: (record: NewRecordInput) => Promise<void>;
   editingRecord?: BabyRecord | null;
@@ -78,6 +79,7 @@ function numberInputValue(value: number | undefined) {
 
 export function QuickAddSheet({
   open,
+  initialType,
   onClose,
   onSave,
   editingRecord = null,
@@ -169,6 +171,7 @@ export function QuickAddSheet({
   useEffect(() => {
     if (!open) return;
     resetForm();
+    if (initialType && !editingRecord) selectType(initialType);
     if (editingRecord) {
       const details = editingRecord.details;
       const recordedTime = estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt;
@@ -179,7 +182,11 @@ export function QuickAddSheet({
         setDate(dateInputValue(recordedTime));
         setTime(timeInputValue(recordedTime));
       }
-      setMethod(details.method || (feedDraftStartedAt !== undefined ? 'formula' : ''));
+      if (editingRecord.type === 'feed') {
+        setMethod(details.method ?? 'formula');
+        // A quick start counts the whole bottle until the leftover is entered.
+        if (editingRecord.status === 'draft') setPouredMl(numberInputValue(details.amountMl));
+      }
       setSide(details.side || '');
       setNappyType(details.nappyType || '');
       setStoolColour(details.stoolColour || '');
@@ -209,7 +216,7 @@ export function QuickAddSheet({
       }
     }
     setError('');
-  }, [open, editingRecord?.id]);
+  }, [open, initialType, editingRecord?.id]);
 
   if (!open) return null;
 
