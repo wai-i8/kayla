@@ -10,7 +10,7 @@ import {
   parseScheduleItemStates,
 } from '../lib/planner';
 import { isQuickOptionField, isQuickOptionValue, quickOptionEntries, quickOptionId } from '../lib/quickOptions';
-import { feedStartIdPrefix, isRecordComplete } from '../lib/records';
+import { feedStartIdPrefix, isFeedStartDraft, isRecordComplete } from '../lib/records';
 import type {
   AuthUser,
   BabyProfile,
@@ -378,7 +378,7 @@ export function useKaylaData(user: AuthUser | null) {
         occurredAt: input.occurredAt,
         details,
         status: input.status ?? (isRecordComplete(input.type, details) ? undefined : 'draft'),
-        createdAt: Date.now(),
+        createdAt: startingFeed ? input.occurredAt : Date.now(),
         createdBy: user.uid,
         createdByLabel: user.email?.split('@')[0] || '家庭成員',
       });
@@ -417,6 +417,39 @@ export function useKaylaData(user: AuthUser | null) {
       } catch {
         // The actual BB record succeeded; leave quick values unchanged.
       }
+    },
+    [isDemo, user],
+  );
+
+  const finishFeed = useCallback(
+    async (recordId: string) => {
+      if (!user) throw new Error('需要先登入');
+      const clickedAt = Date.now();
+      const finish = (record: BabyRecord) => {
+        const endedAt = Math.max(clickedAt, record.occurredAt, record.createdAt);
+        const minutes = Math.max(1, Math.floor(endedAt / 60_000) - Math.floor(record.occurredAt / 60_000));
+        return {
+          occurredAt: endedAt,
+          updatedAt: endedAt,
+          updatedBy: user.uid,
+          // Leave the draft status in place so feeding details can be added later.
+          details: { ...record.details, ...(minutes <= 300 ? { durationMinutes: minutes } : {}) },
+        };
+      };
+
+      if (isDemo) {
+        setRecords((current) => current
+          .map((record) => (record.id === recordId && isFeedStartDraft(record) ? { ...record, ...finish(record) } : record))
+          .sort((a, b) => b.occurredAt - a.occurredAt));
+        return;
+      }
+
+      await runTransaction(ref(database, `kayla/records/${recordId}`), (stored) => {
+        if (!stored) return null;
+        const record: BabyRecord = { ...stored, id: recordId };
+        if (!isFeedStartDraft(record)) return undefined;
+        return { ...stored, ...finish(record) };
+      }, { applyLocally: false });
     },
     [isDemo, user],
   );
@@ -684,6 +717,7 @@ export function useKaylaData(user: AuthUser | null) {
     error,
     saveProfile,
     addRecord,
+    finishFeed,
     updateRecord,
     deleteRecord,
     deleteQuickOption,
@@ -692,5 +726,5 @@ export function useKaylaData(user: AuthUser | null) {
     updateFamilyTask,
     toggleFamilyTask,
     deleteFamilyTask,
-  }), [dataBelongsToCurrentUser, profile, records, quickOptions, scheduleItemStates, familyTasks, userId, isDemo, loading, error, saveProfile, addRecord, updateRecord, deleteRecord, deleteQuickOption, saveScheduleItemState, addFamilyTask, updateFamilyTask, toggleFamilyTask, deleteFamilyTask]);
+  }), [dataBelongsToCurrentUser, profile, records, quickOptions, scheduleItemStates, familyTasks, userId, isDemo, loading, error, saveProfile, addRecord, finishFeed, updateRecord, deleteRecord, deleteQuickOption, saveScheduleItemState, addFamilyTask, updateFamilyTask, toggleFamilyTask, deleteFamilyTask]);
 }

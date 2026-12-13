@@ -351,13 +351,8 @@ button.side-brand {
 .feed-stat-link::after { position: absolute; inset: 0; border-radius: inherit; content: ''; }
 .feed-stat-count-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .feed-stat-count-row > strong { white-space: nowrap; }
-.feed-start-button, .feed-draft-action { position: relative; z-index: 1; }
-.feed-start-button { min-width: 0; min-height: 44px; padding-inline: 7px; font-size: 11px; line-height: 1.2; }
-.feed-stat-card .feed-draft-action { width: 100%; min-height: 44px; flex-wrap: wrap; justify-content: space-between; gap: 4px; margin-top: 7px; padding: 4px 7px; font-size: 11px; text-align: start; }
-.feed-draft-action strong { margin-inline-start: auto; }
-.feed-draft-action span { color: var(--muted); }
-.feed-start-feedback { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
-.feed-start-feedback[role='alert'] { color: var(--danger); }
+.feed-start-button { position: relative; z-index: 1; min-width: 0; min-height: 44px; padding-inline: 7px; font-size: 11px; line-height: 1.2; }
+.feed-action-error { display: block; margin-top: 4px; color: var(--danger); font-size: 11px; }
 .home-guide-stack { display: grid; align-content: start; gap: 13px; }
 .guide-feature { position: relative; display: block; width: 100%; min-height: 205px; overflow: hidden; padding: 25px 26px; border: 1px solid transparent; border-radius: var(--radius-lg); color: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .guide-feature::after { content: ''; position: absolute; right: -45px; bottom: -85px; width: 210px; height: 210px; border: 43px solid rgba(255,255,255,.07); border-radius: 50%; pointer-events: none; }

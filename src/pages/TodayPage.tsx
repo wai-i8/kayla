@@ -19,7 +19,7 @@ interface TodayPageProps {
   onAdd: () => void;
   onStartFeed: () => Promise<void>;
   pendingFeed?: BabyRecord;
-  onEditFeed: (record: BabyRecord) => void;
+  onFinishFeed: (recordId: string) => Promise<void>;
   onOpenRecords: (filter: RecordFilter) => void;
   onOpenGuide: (sectionId?: string) => void;
   onOpenPhotos: () => void;
@@ -80,10 +80,10 @@ function formatSleep(minutes: number | undefined, t: Translate) {
   return remainder ? t('{0}時{1}分', hours, remainder) : t('{0}小時', hours);
 }
 
-export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, onEditFeed, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
+export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, onFinishFeed, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
   const { language, t } = useLanguage();
-  const [feedStartStatus, setFeedStartStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const feedStartBusy = useRef(false);
+  const [feedStatus, setFeedStatus] = useState<'idle' | 'saving' | 'started' | 'finished' | 'error'>('idle');
+  const feedBusy = useRef(false);
   const now = useSleepClock(records);
   const yesterdayStart = startOfUkDay(-1, now);
   const yesterdayDate = dateInputValue(yesterdayStart);
@@ -115,17 +115,22 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
   const recentTime = (record?: BabyRecord) => formatRecentTime(record, now, language, t);
   const yesterdayLabel = formatLongDate(yesterdayStart, language);
 
-  const startFeed = async () => {
-    if (feedStartBusy.current) return;
-    feedStartBusy.current = true;
-    setFeedStartStatus('saving');
+  const toggleFeed = async () => {
+    if (feedBusy.current) return;
+    feedBusy.current = true;
+    setFeedStatus('saving');
     try {
-      await onStartFeed();
-      setFeedStartStatus('saved');
+      if (pendingFeed) {
+        await onFinishFeed(pendingFeed.id);
+        setFeedStatus('finished');
+      } else {
+        await onStartFeed();
+        setFeedStatus('started');
+      }
     } catch {
-      setFeedStartStatus('error');
+      setFeedStatus('error');
     } finally {
-      feedStartBusy.current = false;
+      feedBusy.current = false;
     }
   };
 
@@ -138,18 +143,16 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
       </button>
       <div className="feed-stat-count-row">
         <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
-        <button type="button" className="primary-button feed-start-button" disabled={feedStartStatus === 'saving'} onClick={startFeed}>
-          {feedStartStatus === 'saving' ? t('儲存中…') : t('開始餵奶')}
+        <button type="button" className="primary-button feed-start-button" disabled={feedStatus === 'saving'} onClick={toggleFeed}>
+          {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
         </button>
       </div>
-      <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>
-      {pendingFeed && (
-        <button type="button" className="secondary-button feed-draft-action" onClick={() => onEditFeed(pendingFeed)}>
-          <span>{t('{0} 開始餵奶', formatTime(pendingFeed.occurredAt))}</span><strong>{t('補資料')}</strong>
-        </button>
-      )}
-      {feedStartStatus === 'saved' && <span className={pendingFeed ? 'sr-only' : 'feed-start-feedback'} role="status">{t('已記低餵奶開始時間')}</span>}
-      {feedStartStatus === 'error' && <span className="feed-start-feedback" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
+      {!pendingFeed && <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>}
+      <span className="sr-only" role="status">
+        {feedStatus === 'started' && t('已記低餵奶開始時間')}
+        {feedStatus === 'finished' && t('已記低餵奶結束時間，待補資料')}
+      </span>
+      {feedStatus === 'error' && <span className="feed-action-error" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
     </div>
   );
 
