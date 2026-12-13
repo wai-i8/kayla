@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n/LanguageProvider';
 import { LocalizedError, translator, translateError, type Language } from '../i18n/locale';
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { dateInputValue, inputsToTimestamp, timeInputValue } from '../lib/date';
+import { dateInputValue, inputsToTimestamp, intervalStartAt, minutesSinceLocalTime, timeInputValue } from '../lib/date';
 import type {
   BabyRecord,
   MedicineActiveUnit,
@@ -24,7 +24,7 @@ import {
   parseMedicineConcentration,
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
-import { calculateSleepMinutes, estimatedSleepEndAt, formatSleepDuration, sleepStartAt } from '../lib/sleep';
+import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { RememberedField } from './RememberedField';
@@ -36,7 +36,6 @@ interface QuickAddSheetProps {
   onSave: (record: NewRecordInput) => Promise<void>;
   editingRecord?: BabyRecord | null;
   onUpdate: (recordId: string, record: NewRecordInput) => Promise<void>;
-  records: BabyRecord[];
   quickOptions: QuickOptionsByField;
   onDeleteQuickOption: (field: QuickOptionField, id: string) => Promise<void>;
 }
@@ -82,7 +81,6 @@ export function QuickAddSheet({
   onSave,
   editingRecord = null,
   onUpdate,
-  records,
   quickOptions,
   onDeleteQuickOption,
 }: QuickAddSheetProps) {
@@ -92,13 +90,14 @@ export function QuickAddSheet({
   const [time, setTime] = useState(timeInputValue());
   const [method, setMethod] = useState<'breast' | 'formula' | 'expressed' | ''>('');
   const [side, setSide] = useState<'left' | 'right' | 'both' | ''>('');
-  const [amountMl, setAmountMl] = useState('');
-  const [durationMinutes, setDurationMinutes] = useState('');
+  const [pouredMl, setPouredMl] = useState('');
+  const [leftoverMl, setLeftoverMl] = useState('0');
+  const [milkEdited, setMilkEdited] = useState(false);
   const [nappyType, setNappyType] = useState<'wet' | 'dirty' | 'both' | ''>('');
   const [stoolColour, setStoolColour] = useState('');
   const [temperature, setTemperature] = useState('');
   const [measurementSite, setMeasurementSite] = useState('');
-  const [sleepStart, setSleepStart] = useState<{ time: string; durationMinutes?: number }>({ time: '' });
+  const [recordStart, setRecordStart] = useState<{ time: string; durationMinutes?: number }>({ time: '' });
   const [medicineName, setMedicineName] = useState('');
   const [medicineConcentrationAmount, setMedicineConcentrationAmount] = useState('');
   const [medicineConcentrationUnit, setMedicineConcentrationUnit] = useState<MedicineActiveUnit>('mg');
@@ -114,18 +113,21 @@ export function QuickAddSheet({
   const titleId = useId();
   const isEditing = Boolean(editingRecord);
   const activeType = editingRecord?.type || type;
+  const isFeed = activeType === 'feed';
+  const hasInterval = isFeed || activeType === 'sleep';
   const showAmount = activeType === 'feed' && (method === 'formula' || method === 'expressed');
 
   const resetDetails = () => {
     setMethod('');
     setSide('');
-    setAmountMl('');
-    setDurationMinutes('');
+    setPouredMl('');
+    setLeftoverMl('0');
+    setMilkEdited(false);
     setNappyType('');
     setStoolColour('');
     setTemperature('');
     setMeasurementSite('');
-    setSleepStart({ time: '' });
+    setRecordStart({ time: '' });
     setMedicineName('');
     setMedicineConcentrationAmount('');
     setMedicineConcentrationUnit('mg');
@@ -157,16 +159,7 @@ export function QuickAddSheet({
     resetDetails();
     setType(nextType);
     setError('');
-    if (nextType !== 'feed') return;
-
-    const recentFeeds = records.filter((record) => record.type === 'feed').sort((a, b) => (
-      (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt) || b.occurredAt - a.occurredAt
-    ));
-    const lastDuration = recentFeeds.find((record) => typeof record.details.durationMinutes === 'number');
-    const lastAmount = recentFeeds.find((record) => typeof record.details.amountMl === 'number');
-    setMethod('formula');
-    setDurationMinutes(numberInputValue(lastDuration?.details.durationMinutes));
-    setAmountMl(numberInputValue(lastAmount?.details.amountMl));
+    if (nextType === 'feed') setMethod('formula');
   };
 
   useEffect(() => {
@@ -180,16 +173,15 @@ export function QuickAddSheet({
       setTime(timeInputValue(recordedTime));
       setMethod(details.method || '');
       setSide(details.side || '');
-      setAmountMl(numberInputValue(details.amountMl));
-      setDurationMinutes(numberInputValue(details.durationMinutes));
       setNappyType(details.nappyType || '');
       setStoolColour(details.stoolColour || '');
       setTemperature(numberInputValue(details.valueCelsius));
       setMeasurementSite(details.measurementSite || '');
-      if (editingRecord.type === 'sleep' && typeof details.sleepMinutes === 'number' && details.sleepMinutes >= 1 && details.sleepMinutes <= 1440) {
-        setSleepStart({
-          time: timeInputValue(sleepStartAt(recordedTime, details.sleepMinutes)),
-          durationMinutes: details.sleepMinutes,
+      const savedDuration = editingRecord.type === 'feed' ? details.durationMinutes : editingRecord.type === 'sleep' ? details.sleepMinutes : undefined;
+      if (typeof savedDuration === 'number' && savedDuration >= 1 && savedDuration <= 1440) {
+        setRecordStart({
+          time: timeInputValue(intervalStartAt(recordedTime, savedDuration)),
+          durationMinutes: savedDuration,
         });
       }
       setMedicineName(details.medicineName || '');
@@ -213,33 +205,39 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
-  const previousSleepEnd = editingRecord?.type === 'sleep'
+  const previousEnd = hasInterval && editingRecord
     ? (estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt)
     : undefined;
-  const sleepEndUnchanged = previousSleepEnd !== undefined
-    && date === dateInputValue(previousSleepEnd)
-    && time === timeInputValue(previousSleepEnd);
-  const sleepEnd = activeType === 'sleep' && /^\d{4}-\d{2}-\d{2}$/.test(date) && time
-    ? (sleepEndUnchanged ? previousSleepEnd : inputsToTimestamp(date, time))
+  const endUnchanged = previousEnd !== undefined
+    && date === dateInputValue(previousEnd)
+    && time === timeInputValue(previousEnd);
+  const intervalEnd = hasInterval && /^\d{4}-\d{2}-\d{2}$/.test(date) && time
+    ? (endUnchanged ? previousEnd : inputsToTimestamp(date, time))
     : undefined;
-  const validSleepEnd = sleepEnd !== undefined && Number.isFinite(sleepEnd) && dateInputValue(sleepEnd) === date && timeInputValue(sleepEnd) === time;
-  const sleepMinutes = validSleepEnd && sleepStart.time
-    ? (sleepStart.durationMinutes ?? calculateSleepMinutes(sleepEnd, sleepStart.time))
+  const validEnd = intervalEnd !== undefined && Number.isFinite(intervalEnd) && dateInputValue(intervalEnd) === date && timeInputValue(intervalEnd) === time;
+  const intervalMinutes = validEnd && recordStart.time
+    ? (recordStart.durationMinutes ?? minutesSinceLocalTime(intervalEnd, recordStart.time))
     : undefined;
-  const validSleepDuration = sleepMinutes !== undefined && sleepMinutes >= 1 && sleepMinutes <= 1440;
-  const sleepOvernight = validSleepDuration && sleepEnd !== undefined && dateInputValue(sleepStartAt(sleepEnd, sleepMinutes)) !== date;
+  const validDuration = intervalMinutes !== undefined && intervalMinutes >= 1 && intervalMinutes <= (isFeed ? 300 : 1440);
+  const overnight = validDuration && intervalEnd !== undefined && dateInputValue(intervalStartAt(intervalEnd, intervalMinutes)) !== date;
+  const poured = pouredMl ? Number(pouredMl) : undefined;
+  const leftover = Number(leftoverMl);
+  const validVolume = poured !== undefined && poured >= 1 && poured <= 1000 && leftover >= 0 && leftover <= poured;
+  const drunk = validVolume
+    ? Number((poured - leftover).toFixed(1))
+    : !milkEdited && editingRecord?.type === 'feed' ? editingRecord.details.amountMl : undefined;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const recordType = editingRecord?.type || type;
     if (!recordType) return;
 
-    if (recordType === 'sleep' && !validSleepEnd) {
-      setError('睡眠結束時間無效，請重新選擇。');
+    if (hasInterval && !validEnd) {
+      setError(isFeed ? '餵奶結束時間無效，請重新選擇。' : '睡眠結束時間無效，請重新選擇。');
       return;
     }
     const now = Date.now();
-    const recordTime = sleepEnd ?? inputsToTimestamp(date, time);
+    const recordTime = intervalEnd ?? inputsToTimestamp(date, time);
     if (!Number.isFinite(recordTime) || (recordType !== 'sleep' && recordTime > now + 10 * 60_000)) {
       setError('紀錄時間唔可以係未來時間。');
       return;
@@ -254,25 +252,32 @@ export function QuickAddSheet({
       if (method) details.method = method;
       if (method === 'breast' && side) details.side = side;
 
-      const durationText = durationMinutes.trim();
-      if (durationText) {
-        const duration = Number(durationText);
-        if (!Number.isFinite(duration) || duration <= 0 || duration > 300) {
-          setError('餵奶時間請輸入 1–300 分鐘。');
+      if (recordStart.time) {
+        if (!validDuration) {
+          setError('請核對開始同結束時間，餵奶時間須介乎 1 至 300 分鐘。');
           return;
         }
-        details.durationMinutes = duration;
+        details.durationMinutes = intervalMinutes;
       }
 
-      if (method === 'formula' || method === 'expressed') {
-        const amountText = amountMl.trim();
-        if (amountText) {
-          const amount = Number(amountText);
-          if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) {
-            setError('奶量請輸入 1–1000 mL。');
-            return;
+      if (showAmount) {
+        if ((poured !== undefined || leftover > 0) && !validVolume) {
+          setError(poured === undefined ? '請先輸入斟奶量。' : '飲剩奶量唔可以多過斟奶量。');
+          return;
+        }
+        if (drunk !== undefined) {
+          if (drunk >= 1) {
+            details.amountMl = drunk;
+          } else {
+            const intake = t('飲咗 {0} mL', drunk);
+            const noteLines = (details.note ?? '').split('\n');
+            const updatedNote = noteLines.includes(intake) ? details.note ?? intake : [details.note, intake].filter(Boolean).join('\n');
+            if (updatedNote.length > 1000) {
+              setError('請縮短備註，以便記低實際奶量。');
+              return;
+            }
+            details.note = updatedNote;
           }
-          details.amountMl = amount;
         }
       }
     }
@@ -294,19 +299,19 @@ export function QuickAddSheet({
       }
       if (measurementSite) details.measurementSite = measurementSite;
     }
-    if (recordType === 'sleep' && sleepStart.time) {
-      if (!validSleepDuration) {
+    if (recordType === 'sleep' && recordStart.time) {
+      if (!validDuration) {
         setError('請輸入有效嘅開始同結束時間，睡眠時間須介乎 1 分鐘至 24 小時。');
         return;
       }
-      details.sleepMinutes = sleepMinutes;
+      details.sleepMinutes = intervalMinutes;
     }
     if (estimatedSleep) {
-      if (!validSleepDuration) {
+      if (!validDuration) {
         setError('結束時間未到，請先填寫開始時間。');
         return;
       }
-      occurredAt = sleepStartAt(recordTime, sleepMinutes);
+      occurredAt = intervalStartAt(recordTime, intervalMinutes);
       if (occurredAt > now) {
         setError('睡眠開始時間唔可以係未來時間。');
         return;
@@ -381,6 +386,7 @@ export function QuickAddSheet({
     try {
       const input: NewRecordInput = { type: recordType, occurredAt, details };
       if (estimatedSleep) input.status = 'draft';
+      if (showAmount && validVolume) input.feedPouredMl = poured;
       if (editingRecord) {
         await onUpdate(editingRecord.id, input);
       } else {
@@ -437,38 +443,42 @@ export function QuickAddSheet({
           </div>
         ) : (
           <form className="record-form" onSubmit={submit}>
-            <div className={activeType === 'sleep' ? 'record-date-time sleep-date-time' : 'record-date-time'}>
+            <div className={hasInterval ? 'record-date-time record-interval' : 'record-date-time'}>
               <label className="field">
-                <span>{activeType === 'sleep' ? t('結束日期') : t('日期')}</span>
+                <span>{hasInterval ? t('結束日期') : t('日期')}</span>
                 <input type="date" min="2020-01-01" max={activeType === 'sleep' ? undefined : dateInputValue()} value={date} onChange={(event) => {
                   setDate(event.target.value);
-                  if (activeType === 'sleep') setSleepStart(({ time: startTime }) => ({ time: startTime }));
+                  if (hasInterval) setRecordStart(({ time: startTime }) => ({ time: startTime }));
                 }} required />
               </label>
-              {activeType === 'sleep' ? (
+              {hasInterval ? (
                 <RememberedField
-                  field="sleepMinutes"
-                  label={t('睡眠時間')}
-                  options={validSleepEnd ? quickOptions.sleepMinutes : undefined}
-                  selectedValue={validSleepDuration ? sleepMinutes : undefined}
-                  formatOption={(option) => typeof option.value === 'number' ? formatSleepDuration(option.value, t) : String(option.value)}
+                  field={isFeed ? 'feedDurationMinutes' : 'sleepMinutes'}
+                  label={isFeed ? t('餵奶時間') : t('睡眠時間')}
+                  layout={isFeed ? 'numbers' : undefined}
+                  options={validEnd ? (isFeed ? quickOptions.feedDurationMinutes : quickOptions.sleepMinutes) : undefined}
+                  selectedValue={validDuration ? intervalMinutes : undefined}
+                  formatOption={(option) => {
+                    if (typeof option.value !== 'number') return String(option.value);
+                    return isFeed ? t('{0} 分鐘', option.value) : formatSleepDuration(option.value, t);
+                  }}
                   onSelect={(option) => {
-                    if (sleepEnd === undefined || typeof option.value !== 'number') return;
-                    setSleepStart({ time: timeInputValue(sleepStartAt(sleepEnd, option.value)), durationMinutes: option.value });
+                    if (intervalEnd === undefined || typeof option.value !== 'number') return;
+                    setRecordStart({ time: timeInputValue(intervalStartAt(intervalEnd, option.value)), durationMinutes: option.value });
                   }}
                   onDelete={onDeleteQuickOption}
                 >
-                  <div className="sleep-times">
-                    <StepInput type="time" label={t('開始時間')} value={sleepStart.time} onChange={(startTime) => setSleepStart({ time: startTime })} />
+                  <div className="record-inline-pair">
+                    <StepInput type="time" label={t('開始時間')} value={recordStart.time} onChange={(startTime) => setRecordStart({ time: startTime })} />
                     <StepInput type="time" label={t('結束時間')} value={time} onChange={(endTime) => {
                       setTime(endTime);
-                      setSleepStart(({ time: startTime }) => ({ time: startTime }));
+                      setRecordStart(({ time: startTime }) => ({ time: startTime }));
                     }} required />
                   </div>
-                  <output className="sleep-duration" aria-live="polite">
-                    <span>{t('睡眠時間')}</span>
-                    <strong>{validSleepDuration ? formatSleepDuration(sleepMinutes, t) : '—'}</strong>
-                    {sleepOvernight && <small>{t('開始時間係前一日')}</small>}
+                  <output className="record-result" aria-live="polite">
+                    <span>{isFeed ? t('餵奶時間') : t('睡眠時間')}</span>
+                    <strong>{validDuration ? (isFeed ? t('{0} 分鐘', intervalMinutes) : formatSleepDuration(intervalMinutes, t)) : '—'}</strong>
+                    {overnight && <small>{t('開始時間係前一日')}</small>}
                   </output>
                 </RememberedField>
               ) : (
@@ -490,34 +500,27 @@ export function QuickAddSheet({
                     ))}
                   </div>
                 )}
-                <div className="record-measurements record-pair">
+                {showAmount && (
                   <RememberedField
-                    field="feedDurationMinutes"
-                    label={t('餵奶時間')}
-                    suffix={t('分鐘')}
+                    field="feedAmountMl"
+                    label={t('斟奶量')}
+                    suffix="mL"
                     layout="numbers"
-                    options={quickOptions.feedDurationMinutes}
-                    selectedValue={durationMinutes ? Number(durationMinutes) : undefined}
-                    onSelect={(option) => setDurationMinutes(String(option.value))}
+                    options={quickOptions.feedAmountMl}
+                    selectedValue={poured}
+                    onSelect={(option) => { setPouredMl(String(option.value)); setMilkEdited(true); }}
                     onDelete={onDeleteQuickOption}
                   >
-                    <StepInput type="number" label={t('餵奶（分鐘）')} min={1} max={300} value={durationMinutes} onChange={setDurationMinutes} placeholder={t('例如 20')} />
+                    <div className="record-inline-pair">
+                      <StepInput type="number" label={t('斟奶量（mL）')} min={1} max={1000} allowTenths value={pouredMl} onChange={(value) => { setPouredMl(value); setMilkEdited(true); }} placeholder={t('例如 90')} />
+                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={1000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
+                    </div>
+                    <output className="record-result" aria-live="polite">
+                      <span>{t('實際飲量')}</span>
+                      <strong>{drunk === undefined ? '—' : `${drunk} mL`}</strong>
+                    </output>
                   </RememberedField>
-                  {showAmount && (
-                    <RememberedField
-                      field="feedAmountMl"
-                      label={t('奶量')}
-                      suffix="mL"
-                      layout="numbers"
-                      options={quickOptions.feedAmountMl}
-                      selectedValue={amountMl ? Number(amountMl) : undefined}
-                      onSelect={(option) => setAmountMl(String(option.value))}
-                      onDelete={onDeleteQuickOption}
-                    >
-                      <StepInput type="number" label={t('奶量（mL）')} min={1} max={1000} allowTenths value={amountMl} onChange={setAmountMl} placeholder={t('例如 90')} />
-                    </RememberedField>
-                  )}
-                </div>
+                )}
               </>
             )}
 

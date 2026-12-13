@@ -81,6 +81,18 @@ export function startOfToday() {
   return startOfUkDay();
 }
 
+export function intervalStartAt(endedAt: number, minutes: number) {
+  return endedAt - minutes * 60_000;
+}
+
+export function minutesSinceLocalTime(endedAt: number, startTime: string) {
+  const dayOffset = startTime > timeInputValue(endedAt) ? -1 : 0;
+  const startDate = dateInputValue(startOfUkDay(dayOffset, endedAt));
+  const startedAt = inputsToTimestamp(startDate, startTime);
+  if (timeInputValue(startedAt) !== startTime) return Number.NaN;
+  return Math.floor((endedAt - startedAt) / 60_000);
+}
+
 function calendarDayNumber(date: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Number.NaN;
   const [year, month, day] = date.split('-').map(Number);

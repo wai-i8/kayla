@@ -110,6 +110,7 @@ export interface NewRecordInput {
   type: RecordType;
   occurredAt: number;
   status?: BabyRecord['status'];
+  feedPouredMl?: number;
   details: BabyRecord['details'];
 }
 

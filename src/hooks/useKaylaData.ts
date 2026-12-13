@@ -373,7 +373,8 @@ export function useKaylaData(user: AuthUser | null) {
       if (!user) throw new Error('需要先登入');
       const details = withoutUndefined(input.details);
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
-        ...input,
+        type: input.type,
+        occurredAt: input.occurredAt,
         details,
         status: input.status ?? (isRecordComplete(input.type, details) ? undefined : 'draft'),
         createdAt: Date.now(),
@@ -421,7 +422,8 @@ export function useKaylaData(user: AuthUser | null) {
 
       const details = withoutUndefined(input.details);
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
-        ...input,
+        type: input.type,
+        occurredAt: input.occurredAt,
         details,
         status: input.status ?? (isRecordComplete(input.type, details) ? undefined : 'draft'),
         createdAt: existing.createdAt,

@@ -786,11 +786,11 @@ button.side-brand {
 .record-form .step-control input { min-height: 42px; padding: 0 2px; }
 .record-form :is(.record-note, .record-text-field) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .record-note textarea { resize: vertical; }
-.record-date-time, .record-measurements, .sleep-times { display: grid; gap: 10px var(--record-column-gap); }
+.record-date-time, .record-measurements, .record-inline-pair { display: grid; gap: 10px var(--record-column-gap); }
 .record-date-time { align-items: center; }
 .record-date-time > .field { grid-template-columns: max-content minmax(0, 1fr); }
 .record-measurements { align-items: start; }
-.record-date-time, .record-pair, .sleep-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.record-date-time, .record-pair, .record-inline-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .record-date-time :is(input[type='date'], input[type='time']) {
   -webkit-appearance: none;
   appearance: none;
@@ -800,13 +800,13 @@ button.side-brand {
 .record-date-time :is(input[type='date'], input[type='time'])::-webkit-date-and-time-value { min-width: 0; margin: 0; }
 .record-date-time input[type='date']::-webkit-date-and-time-value { text-align: start; }
 .record-measurements :is(.step-field, .record-compact-field) { grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr); }
-.sleep-date-time { grid-template-columns: minmax(0, 1fr); }
-.sleep-date-time > .field { width: calc((100% - var(--record-column-gap)) / 2); }
-.sleep-times .step-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.sleep-duration { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sage-soft); color: var(--sage-dark); }
-.sleep-duration > span { font-size: 12px; font-weight: 700; }
-.sleep-duration > strong { font-size: 16px; }
-.sleep-duration > small { margin-inline-start: auto; color: var(--muted); font-size: 11px; }
+.record-interval { grid-template-columns: minmax(0, 1fr); }
+.record-interval > .field { width: calc((100% - var(--record-column-gap)) / 2); }
+.record-inline-pair .step-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.record-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sage-soft); color: var(--sage-dark); }
+.record-result > span { font-size: 12px; font-weight: 700; }
+.record-result > strong { font-size: 16px; }
+.record-result > small { margin-inline-start: auto; color: var(--muted); font-size: 11px; }
 .step-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; min-width: 0; border: 1px solid var(--control-border); border-radius: var(--radius-sm); background: var(--field); }
 .step-control input { min-width: 0; width: 100%; min-height: 46px; padding: 0 2px; border: 0; border-radius: 5px; background: transparent; text-align: center; font-variant-numeric: tabular-nums; }
 .step-control input[type='number'] { appearance: textfield; }
@@ -1075,7 +1075,7 @@ button.side-brand {
 @media (max-width: 520px) {
   .record-form { --record-column-gap: 8px; }
   .record-pair { grid-template-columns: minmax(0, 1fr); }
-  .record-date-time:not(.sleep-date-time) { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); }
+  .record-date-time:not(.record-interval) { grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr); }
   .record-date-time > .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .record-date-time input[type='date'] { padding-inline: 4px; }
   .record-date-time .step-control {
