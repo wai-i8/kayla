@@ -129,6 +129,30 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
     }
   };
 
+  const feedCard = (
+    <div className="stat-card feed-stat-card">
+      <button type="button" className="stat-top feed-stat-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
+        <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
+        <span>{t('餵奶')}</span>
+        <span className="stat-action" aria-hidden="true"><Icon name="chevron" size={15} /></span>
+      </button>
+      <div className="feed-stat-count-row">
+        <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
+        <button type="button" className="primary-button feed-start-button" disabled={feedStartStatus === 'saving'} onClick={startFeed}>
+          {feedStartStatus === 'saving' ? t('儲存中…') : t('開始餵奶')}
+        </button>
+      </div>
+      <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>
+      {pendingFeed && (
+        <button type="button" className="secondary-button feed-draft-action" onClick={() => onEditFeed(pendingFeed)}>
+          <span>{t('{0} 開始餵奶', formatTime(pendingFeed.occurredAt))}</span><strong>{t('補資料')}</strong>
+        </button>
+      )}
+      {feedStartStatus === 'saved' && <span className={pendingFeed ? 'sr-only' : 'feed-start-feedback'} role="status">{t('已記低餵奶開始時間')}</span>}
+      {feedStartStatus === 'error' && <span className="feed-start-feedback" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
+    </div>
+  );
+
   return (
     <div className="page today-page">
       <header className="mobile-page-header">
@@ -144,27 +168,17 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
         </div>
       </header>
 
-      <div className="feed-start-actions">
-        <button type="button" className="primary-button" disabled={feedStartStatus === 'saving'} onClick={startFeed}>
-          <Icon name="bottle" size={19} />{feedStartStatus === 'saving' ? t('儲存中…') : t('開始餵奶')}
-        </button>
-        {pendingFeed && (
-          <button type="button" className="secondary-button feed-draft-action" onClick={() => onEditFeed(pendingFeed)}>
-            <span>{t('{0} 開始餵奶', formatTime(pendingFeed.occurredAt))}</span>{t('補資料')}
-          </button>
-        )}
-        {feedStartStatus === 'saved' && <span className={pendingFeed ? 'sr-only' : 'feed-start-feedback'} role="status">{t('已記低餵奶開始時間')}</span>}
-        {feedStartStatus === 'error' && <span className="feed-start-feedback" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
-      </div>
-
       {!profile ? (
-        <section className="empty-profile-card">
-          <div className="empty-illustration"><Icon name="user" size={34} /></div>
-          <p className="eyebrow">{t('第一步')}</p>
-          <h2>{t('先建立 BB 基本資料')}</h2>
-          <p>{t('設定出生日期後，首頁就會自動顯示日齡、本週指南同疫苗日期。')}</p>
-          <button className="primary-button" onClick={onOpenSettings}>{t('開始設定')}</button>
-        </section>
+        <>
+          {feedCard}
+          <section className="empty-profile-card">
+            <div className="empty-illustration"><Icon name="user" size={34} /></div>
+            <p className="eyebrow">{t('第一步')}</p>
+            <h2>{t('先建立 BB 基本資料')}</h2>
+            <p>{t('設定出生日期後，首頁就會自動顯示日齡、本週指南同疫苗日期。')}</p>
+            <button className="primary-button" onClick={onOpenSettings}>{t('開始設定')}</button>
+          </section>
+        </>
       ) : (
         <>
           <section className="baby-hero">
@@ -179,11 +193,7 @@ export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, o
           </section>
 
           <section className="stat-grid" aria-label={t('今日摘要；選擇類型查看紀錄')}>
-            <button type="button" className="stat-card" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
-              <span className="stat-top"><span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span><span>{t('餵奶')}</span><span className="stat-action" aria-hidden="true"><Icon name="chevron" size={15} /></span></span>
-              <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
-              <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>
-            </button>
+            {feedCard}
             <button type="button" className="stat-card" data-testid="open-records-nappy" aria-label={t('查看尿片紀錄；今日已有 {0} 塊；{1}', today.nappies.length, todayNappyBreakdown)} onClick={() => onOpenRecords({ type: 'nappy', date: null })}>
               <span className="stat-top"><span className="record-icon tone-sage"><Icon name="nappy" size={19} /></span><span>{t('尿片')}</span><span className="stat-action" aria-hidden="true"><Icon name="chevron" size={15} /></span></span>
               <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
