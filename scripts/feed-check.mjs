@@ -9,7 +9,8 @@ const { outputFiles } = await build({
   },
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
-const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries }
+const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries,
+  getFeedMeals, buildFeedVolumeSeries }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const start = {
@@ -42,4 +43,26 @@ for (const [pouredMl, topUpMl, leftoverMl, total] of [[50, 10, 27, 33], [60.5, 0
 const old = { amountMl: 33, note: 'Original note' };
 assert.deepEqual(readDetails('feed', old), old);
 assert.deepEqual(storedDetails({ ...old, milk: { pouredMl: 33, topUpMl: 0, leftoverMl: 0 } }), old);
-console.log('Feed completion, milk breakdown and note checks passed.');
+
+const meals = getFeedMeals([
+  ['2026-11-29T12:00Z', 90, 15], // Outside the selected range.
+  ['2026-11-30T12:00Z', 100, 60],
+  ['2026-11-30T14:00Z', undefined, 12],
+  ['2026-12-01T02:00Z', 70, 8],
+  ['2026-12-01T04:00Z', 30, undefined],
+  ['2026-12-02T07:00Z', 20, 301],
+  ['2026-12-07T10:00Z', undefined, 5],
+].map(([time, amountMl, durationMinutes]) => ({
+  type: 'feed', occurredAt: Date.parse(time), details: { amountMl, durationMinutes },
+})));
+const series = (grouping) => buildFeedVolumeSeries(meals, { start: '2026-11-30', end: '2026-12-07' }, grouping);
+const values = (grouping) => series(grouping).map((point) => [point.amountMl, point.durationMinutes]);
+assert.deepEqual(values('meal'), [[100, 60], [null, 12], [70, 8], [30, null], [20, null], [null, 5]]);
+assert.deepEqual(values('day').slice(0, 4), [[100, 72], [100, 8], [20, null], [null, null]]);
+assert.equal(series('day')[1].untimedMeals, 1);
+assert.deepEqual(values('week'), [[220, 80], [null, 5]]);
+assert.deepEqual(values('month'), [[100, 72], [120, 13]]);
+for (const grouping of ['meal', 'day', 'week', 'month']) {
+  assert.equal(series(grouping).reduce((sum, point) => sum + (point.durationMinutes ?? 0), 0), 85);
+}
+console.log('Feed completion, milk breakdown, notes and duration groupings passed.');
