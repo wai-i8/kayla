@@ -4,6 +4,7 @@ import { useAuth } from './hooks/useAuth';
 import { useKaylaData } from './hooks/useKaylaData';
 import { useKaylaPhotos } from './hooks/useKaylaPhotos';
 import { useOwnerRole } from './hooks/useOwnerRole';
+import { isFeedStartDraft } from './lib/records';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
 import type { BabyRecord, RecordFilter, ViewKey } from './types';
 import { LoginScreen } from './components/LoginScreen';
@@ -105,6 +106,10 @@ export default function App() {
   }
 
   if (!authState.user) return <LoginScreen onLogin={authState.login} />;
+  const pendingFeed = data.records.find((record) => (
+    isFeedStartDraft(record) && (isOwner || record.createdBy === authState.user?.uid)
+  ));
+  const startFeed = () => data.addRecord({ type: 'feed', occurredAt: Date.now(), feedStarted: true, details: {} });
 
   return (
     <div className="app-shell">
@@ -126,7 +131,7 @@ export default function App() {
             <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
           ) : (
             <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
-              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
+              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onStartFeed={startFeed} pendingFeed={pendingFeed} onEditFeed={openEditRecord} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
               {view === 'records' && <RecordsPage records={data.records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onEdit={openEditRecord} onDelete={data.deleteRecord} />}
               {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
               {view === 'calendar' && (

@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageProvider';
+import { useRef, useState } from 'react';
 import { localizeContent, type Language, type Translate } from '../i18n/locale';
 import timelineEnglish from '../i18n/timeline.en.json';
 import { LanguageSwitch } from '../components/LanguageSwitch';
@@ -16,6 +17,9 @@ interface TodayPageProps {
   profile: BabyProfile | null;
   records: BabyRecord[];
   onAdd: () => void;
+  onStartFeed: () => Promise<void>;
+  pendingFeed?: BabyRecord;
+  onEditFeed: (record: BabyRecord) => void;
   onOpenRecords: (filter: RecordFilter) => void;
   onOpenGuide: (sectionId?: string) => void;
   onOpenPhotos: () => void;
@@ -76,8 +80,10 @@ function formatSleep(minutes: number | undefined, t: Translate) {
   return remainder ? t('{0}時{1}分', hours, remainder) : t('{0}小時', hours);
 }
 
-export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
+export function TodayPage({ profile, records, onAdd, onStartFeed, pendingFeed, onEditFeed, onOpenRecords, onOpenGuide, onOpenPhotos, onQuickCamera, onOpenProfile, onOpenSettings }: TodayPageProps) {
   const { language, t } = useLanguage();
+  const [feedStartStatus, setFeedStartStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const feedStartBusy = useRef(false);
   const now = useSleepClock(records);
   const yesterdayStart = startOfUkDay(-1, now);
   const yesterdayDate = dateInputValue(yesterdayStart);
@@ -109,6 +115,20 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
   const recentTime = (record?: BabyRecord) => formatRecentTime(record, now, language, t);
   const yesterdayLabel = formatLongDate(yesterdayStart, language);
 
+  const startFeed = async () => {
+    if (feedStartBusy.current) return;
+    feedStartBusy.current = true;
+    setFeedStartStatus('saving');
+    try {
+      await onStartFeed();
+      setFeedStartStatus('saved');
+    } catch {
+      setFeedStartStatus('error');
+    } finally {
+      feedStartBusy.current = false;
+    }
+  };
+
   return (
     <div className="page today-page">
       <header className="mobile-page-header">
@@ -123,6 +143,19 @@ export function TodayPage({ profile, records, onAdd, onOpenRecords, onOpenGuide,
           <LanguageSwitch />
         </div>
       </header>
+
+      <div className="feed-start-actions">
+        <button type="button" className="primary-button" disabled={feedStartStatus === 'saving'} onClick={startFeed}>
+          <Icon name="bottle" size={19} />{feedStartStatus === 'saving' ? t('儲存中…') : t('開始餵奶')}
+        </button>
+        {pendingFeed && (
+          <button type="button" className="secondary-button feed-draft-action" onClick={() => onEditFeed(pendingFeed)}>
+            <span>{t('{0} 開始餵奶', formatTime(pendingFeed.occurredAt))}</span>{t('補資料')}
+          </button>
+        )}
+        {feedStartStatus === 'saved' && <span className={pendingFeed ? 'sr-only' : 'feed-start-feedback'} role="status">{t('已記低餵奶開始時間')}</span>}
+        {feedStartStatus === 'error' && <span className="feed-start-feedback" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
+      </div>
 
       {!profile ? (
         <section className="empty-profile-card">

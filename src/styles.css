@@ -345,6 +345,11 @@ button.side-brand {
 .recent-stat-card > span:last-child { display: block; width: 100%; overflow: hidden; color: var(--soft-muted); font-size: 9px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .today-page { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .75fr); gap: 17px; }
 .today-page .baby-hero, .today-page .stat-grid, .today-page .empty-profile-card { grid-column: 1 / -1; }
+.feed-start-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 10px; }
+.feed-start-actions .feed-draft-action { padding-inline: 11px; font-size: 12px; }
+.feed-draft-action span { color: var(--muted); }
+.feed-start-feedback { font-size: 12px; color: var(--muted); }
+.feed-start-feedback[role='alert'] { color: var(--danger); }
 .home-guide-stack { display: grid; align-content: start; gap: 13px; }
 .guide-feature { position: relative; display: block; width: 100%; min-height: 205px; overflow: hidden; padding: 25px 26px; border: 1px solid transparent; border-radius: var(--radius-lg); color: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .guide-feature::after { content: ''; position: absolute; right: -45px; bottom: -85px; width: 210px; height: 210px; border: 43px solid rgba(255,255,255,.07); border-radius: 50%; pointer-events: none; }

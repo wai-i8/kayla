@@ -24,6 +24,7 @@ import {
   parseMedicineConcentration,
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
+import { isFeedStartDraft } from '../lib/records';
 import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -115,6 +116,7 @@ export function QuickAddSheet({
   const activeType = editingRecord?.type || type;
   const isFeed = activeType === 'feed';
   const hasInterval = isFeed || activeType === 'sleep';
+  const feedDraftStartedAt = editingRecord && isFeedStartDraft(editingRecord) ? editingRecord.occurredAt : undefined;
   const showAmount = activeType === 'feed' && (method === 'formula' || method === 'expressed');
 
   const resetDetails = () => {
@@ -169,9 +171,13 @@ export function QuickAddSheet({
       const details = editingRecord.details;
       const recordedTime = estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt;
       setType(editingRecord.type);
-      setDate(dateInputValue(recordedTime));
-      setTime(timeInputValue(recordedTime));
-      setMethod(details.method || '');
+      if (feedDraftStartedAt !== undefined) {
+        setRecordStart({ time: timeInputValue(feedDraftStartedAt) });
+      } else {
+        setDate(dateInputValue(recordedTime));
+        setTime(timeInputValue(recordedTime));
+      }
+      setMethod(details.method || (feedDraftStartedAt !== undefined ? 'formula' : ''));
       setSide(details.side || '');
       setNappyType(details.nappyType || '');
       setStoolColour(details.stoolColour || '');
@@ -205,7 +211,7 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
-  const previousEnd = hasInterval && editingRecord
+  const previousEnd = hasInterval && editingRecord && feedDraftStartedAt === undefined
     ? (estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt)
     : undefined;
   const endUnchanged = previousEnd !== undefined
@@ -215,8 +221,11 @@ export function QuickAddSheet({
     ? (endUnchanged ? previousEnd : inputsToTimestamp(date, time))
     : undefined;
   const validEnd = intervalEnd !== undefined && Number.isFinite(intervalEnd) && dateInputValue(intervalEnd) === date && timeInputValue(intervalEnd) === time;
+  const usesSavedFeedStart = feedDraftStartedAt !== undefined && recordStart.time === timeInputValue(feedDraftStartedAt);
   const intervalMinutes = validEnd && recordStart.time
-    ? (recordStart.durationMinutes ?? minutesSinceLocalTime(intervalEnd, recordStart.time))
+    ? (recordStart.durationMinutes ?? (usesSavedFeedStart
+      ? Math.floor(intervalEnd / 60_000) - Math.floor(feedDraftStartedAt / 60_000)
+      : minutesSinceLocalTime(intervalEnd, recordStart.time)))
     : undefined;
   const validDuration = intervalMinutes !== undefined && intervalMinutes >= 1 && intervalMinutes <= (isFeed ? 300 : 1440);
   const overnight = validDuration && intervalEnd !== undefined && dateInputValue(intervalStartAt(intervalEnd, intervalMinutes)) !== date;
@@ -469,7 +478,7 @@ export function QuickAddSheet({
                   onDelete={onDeleteQuickOption}
                 >
                   <div className="record-inline-pair">
-                    <StepInput type="time" label={t('開始時間')} value={recordStart.time} onChange={(startTime) => setRecordStart({ time: startTime })} />
+                    <StepInput type="time" label={t('開始時間')} value={recordStart.time} onChange={(startTime) => setRecordStart({ time: startTime })} required={feedDraftStartedAt !== undefined} />
                     <StepInput type="time" label={t('結束時間')} value={time} onChange={(endTime) => {
                       setTime(endTime);
                       setRecordStart(({ time: startTime }) => ({ time: startTime }));

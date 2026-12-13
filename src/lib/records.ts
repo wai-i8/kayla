@@ -3,6 +3,12 @@ import { canonicalMedicineConcentration, parseMedicineConcentration } from './me
 import { estimatedSleepEndAt } from './sleep';
 
 type RecordDetails = BabyRecord['details'];
+export const feedStartIdPrefix = 'feed-start-';
+
+export function isFeedStartDraft(record: BabyRecord) {
+  const id = record.id.startsWith('demo-') ? record.id.slice(5) : record.id;
+  return record.type === 'feed' && record.status === 'draft' && record.updatedAt === undefined && id.startsWith(feedStartIdPrefix);
+}
 
 const weightFormatter = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 

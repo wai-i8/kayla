@@ -10,7 +10,7 @@ import {
   parseScheduleItemStates,
 } from '../lib/planner';
 import { isQuickOptionField, isQuickOptionValue, quickOptionEntries, quickOptionId } from '../lib/quickOptions';
-import { isRecordComplete } from '../lib/records';
+import { feedStartIdPrefix, isRecordComplete } from '../lib/records';
 import type {
   AuthUser,
   BabyProfile,
@@ -371,6 +371,7 @@ export function useKaylaData(user: AuthUser | null) {
   const addRecord = useCallback(
     async (input: NewRecordInput) => {
       if (!user) throw new Error('需要先登入');
+      const startingFeed = input.type === 'feed' && input.feedStarted;
       const details = withoutUndefined(input.details);
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
         type: input.type,
@@ -383,7 +384,7 @@ export function useKaylaData(user: AuthUser | null) {
       });
       if (isDemo) {
         setRecords((current) => [
-          { ...value, id: `demo-${Date.now()}`, details: value.details || {} },
+          { ...value, id: `demo-${startingFeed ? feedStartIdPrefix : ''}${Date.now()}`, details: value.details || {} },
           ...current,
         ].sort((a, b) => b.occurredAt - a.occurredAt));
         try {
@@ -394,7 +395,13 @@ export function useKaylaData(user: AuthUser | null) {
         }
         return;
       }
-      await push(ref(database, 'kayla/records'), value);
+      const recordsRef = ref(database, 'kayla/records');
+      if (startingFeed) {
+        const id = `${feedStartIdPrefix}${push(recordsRef).key}`;
+        await set(ref(database, `kayla/records/${id}`), value);
+      } else {
+        await push(recordsRef, value);
+      }
 
       // The record is already safely stored at this point. Remembering quick
       // values is an optional convenience, so a Rules/network failure here

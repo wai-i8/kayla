@@ -8,7 +8,7 @@ import {
   formatMedicineConcentration,
   formatMedicineNumber,
 } from '../lib/medicine';
-import { formatWeightKg, isRecordDraft } from '../lib/records';
+import { formatWeightKg, isFeedStartDraft, isRecordDraft } from '../lib/records';
 import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 
@@ -95,6 +95,7 @@ export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCar
   const parentName = parentNames.get(author.trim().toLowerCase());
   const draft = isRecordDraft(record, now);
   const estimatedEnd = estimatedSleepEndAt(record);
+  const displayedTime = formatTime(estimatedEnd ?? record.occurredAt);
   const medicineConcentration = record.type === 'medicine'
     ? formatMedicineConcentration(details, language)
     : '';
@@ -117,7 +118,7 @@ export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCar
       <div className={`record-icon tone-${item.tone}`}><Icon name={item.icon} size={20} /></div>
       <div className="record-copy">
         <div className="record-heading">
-          <span>{label}</span> <span aria-hidden="true">|</span> <time>{formatTime(estimatedEnd ?? record.occurredAt)}</time>
+          <span>{label}</span> <span aria-hidden="true">|</span> <time>{isFeedStartDraft(record) ? t('開始 {0}', displayedTime) : displayedTime}</time>
         </div>
         <div className="record-title-row">
           <strong>{recordTitle(record, language, now)}</strong>
