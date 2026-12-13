@@ -314,14 +314,15 @@ button.side-brand {
 /* Today */
 .baby-hero { position: relative; display: flex; min-height: 176px; align-items: center; gap: 22px; overflow: hidden; margin-bottom: 16px; padding: 27px 29px; border-radius: var(--radius-lg); background: var(--sage-surface); }
 .baby-hero::after { content: ''; position: absolute; width: 220px; height: 220px; right: -68px; top: -80px; border: 45px solid var(--decorative-ring); border-radius: 50%; }
-.baby-avatar { position: relative; z-index: 1; display: grid; width: 91px; height: 91px; flex: 0 0 auto; place-items: center; border: 6px solid var(--decorative-ring); border-radius: 50%; background: var(--peach-soft); }
+.baby-avatar { position: relative; z-index: 3; display: grid; width: 91px; height: 91px; flex: 0 0 auto; place-items: center; padding: 0; border: 6px solid var(--decorative-ring); border-radius: 50%; background: var(--peach-soft); }
+.baby-avatar:hover { border-color: var(--peach); }
 .baby-avatar span { color: var(--peach); font-family: 'Nunito', sans-serif; font-size: 34px; font-weight: 800; }
 .baby-hero-copy { position: relative; z-index: 1; flex: 1; }
 .baby-hero-copy h2 { margin: 0 0 5px; font-size: 29px; }
 .baby-hero-copy p:last-child { margin: 0; color: var(--muted); font-size: 13px; }
-.baby-hero-profile { position: absolute; z-index: 2; inset: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; }
-.baby-hero-profile:hover { background: var(--focus-halo); }
-.baby-hero-profile:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: -4px; }
+.baby-hero-records { position: absolute; z-index: 2; inset: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.baby-hero-records:hover { background: var(--focus-halo); }
+.baby-hero-records:focus-visible { outline: 2px solid var(--sage-dark); outline-offset: -4px; }
 .hero-add { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 11px; background: var(--tinted-overlay); color: var(--sage-dark); font-size: 12px; font-weight: 700; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin-bottom: 16px; }
 .stat-card { width: 100%; min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius-md); appearance: none; background: var(--card); text-align: left; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }

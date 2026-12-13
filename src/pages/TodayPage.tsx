@@ -198,13 +198,15 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
       ) : (
         <>
           <section className="baby-hero">
-            <div className="baby-avatar" aria-hidden="true"><span>{(profile.name || 'B').slice(0, 1).toUpperCase()}</span></div>
+            <button type="button" className="baby-avatar" onClick={onOpenProfile} aria-label={t('查看 BB 資料')}>
+              <span>{(profile.name || 'B').slice(0, 1).toUpperCase()}</span>
+            </button>
             <div className="baby-hero-copy">
               <p className="eyebrow">TODAY WITH {(profile.name || 'BB').toUpperCase()}</p>
               <h2>{describeAge(profile.dateOfBirth, language)}</h2>
               <p>{today.records.length ? t('今日已經有 {0} 項紀錄', today.records.length) : t('今日未有紀錄，慢慢嚟。')}</p>
             </div>
-            <button type="button" className="baby-hero-profile" onClick={onOpenProfile} aria-label={t('查看 BB 資料')} />
+            <button type="button" className="baby-hero-records" onClick={() => onOpenRecords({ type: 'all', date: null })} aria-label={t('日常紀錄')} />
             <button type="button" className="hero-add" onClick={onAdd}><Icon name="plus" size={19} />{t('記一筆')}</button>
           </section>
 
