@@ -34,6 +34,7 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
 export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
   const now = useSleepClock(records);
+  const [showVolume, setShowVolume] = useState(false);
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -64,6 +65,11 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
     : '';
   const hasActiveFilter = filter.type !== 'all' || filter.date !== null;
 
+  const changeFilter = (next: RecordFilter) => {
+    if (next.type !== filter.type || next.date !== filter.date) setShowVolume(false);
+    onFilterChange(next);
+  };
+
   const confirmDelete = async () => {
     if (!deleting) return;
     setDeleteBusy(true);
@@ -82,20 +88,27 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
       <header className="records-toolbar">
         <h1 className="sr-only">{t('日常紀錄')}</h1>
         <div className="filter-scroller" role="group" aria-label={t('篩選紀錄')}>
-          {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => onFilterChange({ ...filter, type: item.value })}>{t(item.label)}</button>)}
+          {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => changeFilter({ ...filter, type: item.value })}>{t(item.label)}</button>)}
         </div>
+        {filter.type === 'feed' && (
+          <button type="button" className="secondary-button feed-volume-toggle" aria-expanded={showVolume} aria-controls="feed-volume-chart" onClick={() => setShowVolume((open) => !open)}>
+            <Icon name="bottle" size={17} />{t('奶量走勢')}
+          </button>
+        )}
         <button className="primary-button desktop-action" onClick={onAdd}><Icon name="plus" size={18} />{t('新增紀錄')}</button>
       </header>
 
       {filter.date && (
         <div className="active-date-filter" data-testid="records-date-filter" data-date={filter.date} aria-label={t('已套用日期篩選')}>
           <span role="status"><Icon name="calendar" size={17} /><span><small>{t('只顯示')}</small><strong>{activeDateLabel}</strong></span></span>
-          <button type="button" onClick={() => onFilterChange({ ...filter, date: null })}>{t('清除日期')}</button>
+          <button type="button" onClick={() => changeFilter({ ...filter, date: null })}>{t('清除日期')}</button>
         </div>
       )}
 
       {filter.type === 'feed' && (
-        <FeedVolumeChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
+        <div id="feed-volume-chart" hidden={!showVolume}>
+          <FeedVolumeChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
+        </div>
       )}
 
       {grouped.length ? grouped.map(([date, items]) => (
@@ -115,7 +128,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
           })}</div>
         </section>
       )) : (
-        <div className="large-empty"><span className="large-empty-icon"><Icon name="records" size={30} /></span><h2>{t('未有相關紀錄')}</h2><p>{hasActiveFilter ? t('呢個篩選暫時未有紀錄，可以清除篩選再睇全部。') : t('新增紀錄後，所有家庭成員都可以喺呢度睇到。')}</p><button className="primary-button" onClick={hasActiveFilter ? () => onFilterChange({ type: 'all', date: null }) : onAdd}>{hasActiveFilter ? t('清除篩選') : t('記低第一項')}</button></div>
+        <div className="large-empty"><span className="large-empty-icon"><Icon name="records" size={30} /></span><h2>{t('未有相關紀錄')}</h2><p>{hasActiveFilter ? t('呢個篩選暫時未有紀錄，可以清除篩選再睇全部。') : t('新增紀錄後，所有家庭成員都可以喺呢度睇到。')}</p><button className="primary-button" onClick={hasActiveFilter ? () => changeFilter({ type: 'all', date: null }) : onAdd}>{hasActiveFilter ? t('清除篩選') : t('記低第一項')}</button></div>
       )}
 
       {deleting && (

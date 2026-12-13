@@ -567,13 +567,10 @@ button.side-brand {
 .active-date-filter small { color: var(--muted); font-size: 9px; }
 .active-date-filter strong { font-size: 12px; }
 .active-date-filter button { min-height: 40px; flex: 0 0 auto; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--tinted-overlay); color: var(--sage-dark); font-size: 10px; font-weight: 700; }
-.feed-volume-card { --inset: clamp(14px, 3vw, 25px); margin: 0 0 18px; padding-inline: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
-.feed-volume-card[open] { padding-bottom: var(--inset); }
-.feed-volume-card summary { margin-inline: calc(-1 * var(--inset)); padding: 10px var(--inset); border-radius: inherit; list-style: none; cursor: pointer; }
-.feed-volume-card summary::-webkit-details-marker { display: none; }
-.feed-volume-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: clamp(15px, 3.8vw, 20px); }
-.feed-volume-chevron { margin-left: auto; color: var(--muted); }
-.feed-volume-card[open] .feed-volume-chevron { transform: rotate(90deg); }
+.feed-volume-toggle { flex: none; min-height: 38px; margin-left: auto; padding-inline: 12px; gap: 5px; border-radius: 11px; font-size: 13px; }
+.feed-volume-toggle svg { color: var(--peach); }
+.feed-volume-toggle[aria-expanded="true"] { border-color: var(--peach); background: var(--peach-soft); }
+.feed-volume-card { margin: 0 0 18px; padding: clamp(14px, 3vw, 25px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); }
 .feed-volume-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .feed-volume-header p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .feed-volume-total { display: grid; flex: 0 0 auto; margin-left: auto; gap: 3px; color: var(--muted); text-align: right; font-size: 11px; }
@@ -1266,6 +1263,7 @@ button.side-brand {
   .desktop-action { display: none; }
   .record-card { padding: 14px; }
   .filter-scroller { margin-right: -17px; padding-right: 17px; }
+  .records-toolbar:has(.feed-volume-toggle) .filter-scroller { margin-right: 0; padding-right: 0; }
   .large-empty { min-height: 480px; padding: 30px 22px; border-radius: 20px; }
 
   .photo-page-header { align-items: center; }

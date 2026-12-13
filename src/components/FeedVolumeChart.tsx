@@ -6,7 +6,6 @@ import type { BabyRecord } from '../types';
 import { dateInputValue, formatTime } from '../lib/date';
 import { buildFeedVolumeSeries, earliestFeedDate, getFeedDateRange, getFeedMeals } from '../lib/feedVolume';
 import type { FeedDateRange, FeedGrouping, FeedPeriod, FeedVolumePoint } from '../lib/feedVolume';
-import { Icon } from './Icon';
 
 const periods: Array<[FeedPeriod, string]> = [
   ['today', '今日'], ['yesterday', '昨日'], ['7days', '近 7 日'], ['30days', '近 30 日'],
@@ -169,14 +168,7 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
   const total = points.reduce((sum, point) => sum + (point.amountMl ?? 0), 0);
 
   return (
-    <details className="feed-volume-card">
-      <summary>
-        <h2 className="feed-volume-title">
-          <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
-          {t('奶量走勢')}
-          <Icon className="feed-volume-chevron" name="chevron" size={19} />
-        </h2>
-      </summary>
+    <section className="feed-volume-card" aria-label={t('奶量走勢')}>
       <header className="feed-volume-header">
         {range && <p>{rangeLabel(range, language)}</p>}
         <div className="feed-volume-total">
@@ -228,6 +220,6 @@ export function FeedVolumeChart({ records, initialDate }: { records: BabyRecord[
           {range ? t('呢個時段未有填奶量嘅紀錄。') : period === 'date' ? t('請揀有效嘅日期。') : t('請揀有效嘅開始同結束日期。結束日期可以係同一日或之後。')}
         </p>
       )}
-    </details>
+    </section>
   );
 }
