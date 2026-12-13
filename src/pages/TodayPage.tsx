@@ -140,6 +140,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
     }
   };
 
+  const feedActionLabel = feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶');
   const feedCard = (
     <div className="stat-card feed-stat-card">
       <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
@@ -156,8 +157,9 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
             <StepInput type="number" label={t('奶量（mL，可留空）')} compactUnit="mL" placeholder="—"
               min={1} max={1000} allowTenths value={feedAmount} onChange={setEditedFeedAmount} disabled={feedStatus === 'saving'} />
           )}
-          <button type="submit" className="primary-button stat-log-button feed-start-button" disabled={feedStatus === 'saving'}>
-            {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
+          <button type="submit" className="primary-button stat-log-button feed-start-button" aria-label={feedActionLabel} disabled={feedStatus === 'saving'}>
+            <span className="feed-action-full">{feedActionLabel}</span>
+            <span className="feed-action-short">{feedStatus === 'saving' ? '…' : pendingFeed ? t('結束') : t('開始')}</span>
           </button>
         </form>
       </div>
