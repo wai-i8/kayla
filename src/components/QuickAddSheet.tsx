@@ -529,10 +529,10 @@ export function QuickAddSheet({
                     onSelect={(option) => { setPouredMl(String(option.value)); setMilkEdited(true); }}
                     onDelete={onDeleteQuickOption}
                   >
-                    <div className="record-inline-pair">
+                    <div className="record-milk-fields">
                       <StepInput type="number" label={t('斟奶量（mL）')} min={1} max={1000} allowTenths value={pouredMl} onChange={(value) => { setPouredMl(value); setMilkEdited(true); }} placeholder={t('例如 90')} />
-                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={2000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
                       <StepInput type="number" label={t('追加奶量（mL）')} min={0} max={1000} allowTenths value={topUpMl} onChange={(value) => { setTopUpMl(value); setMilkEdited(true); }} placeholder="0" />
+                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={2000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
                     </div>
                     <output className="record-result" aria-live="polite">
                       <span>{t('實際飲量')}</span>

@@ -810,7 +810,14 @@ button.side-brand {
 .record-measurements :is(.step-field, .record-compact-field) { grid-template-columns: minmax(0, 5.75rem) minmax(0, 1fr); }
 .record-interval { grid-template-columns: minmax(0, 1fr); }
 .record-interval > .field { width: calc((100% - var(--record-column-gap)) / 2); }
-.record-inline-pair .step-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.record-inline-pair .step-field, .record-milk-fields .step-field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.record-milk-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 16px); }
+.record-milk-fields .step-field { align-content: end; font-size: clamp(11px, 3.5vw, 13px); }
+.record-milk-fields .step-control {
+  --milk-step-width: clamp(24px, 22%, 36px);
+  grid-template-columns: var(--milk-step-width) minmax(0, 1fr) var(--milk-step-width);
+}
+.record-milk-fields .step-control input { padding-inline: 0; font-size: clamp(12px, calc(10vw - 20px), 16px); }
 .record-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sage-soft); color: var(--sage-dark); }
 .record-result > span { font-size: 12px; font-weight: 700; }
 .record-result > strong { font-size: 16px; }
