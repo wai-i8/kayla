@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "npm run validate:guides && npm run validate:locales && npm run typecheck && vite build",
     "preview": "vite preview",
+    "test:feeds": "node scripts/feed-check.mjs",
     "test:medicine": "node scripts/medicine-check.cjs",
     "validate:guides": "node scripts/validate-guides.mjs",
     "validate:locales": "node scripts/validate-locales.mjs",

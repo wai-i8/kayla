@@ -163,7 +163,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
       </div>
       <span className="sr-only" role="status">
         {feedStatus === 'started' && t('已記低餵奶開始時間')}
-        {feedStatus === 'finished' && t('已記低餵奶結束時間，待補資料')}
+        {feedStatus === 'finished' && t('已記低餵奶結束時間')}
       </span>
       {feedStatus === 'error' && <span className="feed-action-error" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
     </div>

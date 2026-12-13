@@ -1,6 +1,35 @@
 import type { BabyRecord } from '../types';
 import { dateInputValue } from './date';
 
+type Details = BabyRecord['details'];
+
+export function milkIntake({ pouredMl, topUpMl, leftoverMl }: NonNullable<Details['milk']>) {
+  return Number((pouredMl + topUpMl - leftoverMl).toFixed(1));
+}
+
+// The shared database accepts only amountMl and note for bottle volumes.
+// Keep adjustments in a tagged final line, separate from the caregiver's note.
+const milkLine = /(?:^|\n)\[KAYLA mL: (\d+(?:\.\d)?) \+ (\d+(?:\.\d)?) - (\d+(?:\.\d)?)\]$/;
+
+export function storedDetails({ milk, ...details }: Details): Details {
+  if (milk && (milk.topUpMl || milk.leftoverMl || milkLine.test(details.note ?? ''))) {
+    const line = `[KAYLA mL: ${milk.pouredMl} + ${milk.topUpMl} - ${milk.leftoverMl}]`;
+    details.note = details.note ? `${details.note}\n${line}` : line;
+  }
+  return details;
+}
+
+export function readDetails(type: BabyRecord['type'], details: Details = {}): Details {
+  if (type !== 'feed' || !details.note) return details;
+  const match = milkLine.exec(details.note);
+  if (!match) return details;
+  const milk = { pouredMl: Number(match[1]), topUpMl: Number(match[2]), leftoverMl: Number(match[3]) };
+  const amount = milkIntake(milk);
+  if (milk.pouredMl < 1 || milk.pouredMl > 1000 || milk.topUpMl > 1000 || amount < 0 || amount > 1000
+    || (amount >= 1 ? amount : undefined) !== details.amountMl) return details;
+  return { ...details, milk, note: details.note.slice(0, match.index) || undefined };
+}
+
 export const earliestFeedDate = '2020-01-01';
 
 export type FeedGrouping = 'meal' | 'day' | 'week' | 'month';

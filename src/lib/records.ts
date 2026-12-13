@@ -5,9 +5,27 @@ import { estimatedSleepEndAt } from './sleep';
 type RecordDetails = BabyRecord['details'];
 export const feedStartIdPrefix = 'feed-start-';
 
-export function isFeedStartDraft(record: BabyRecord) {
+function isQuickFeed(record: BabyRecord) {
   const id = record.id.startsWith('demo-') ? record.id.slice(5) : record.id;
-  return record.type === 'feed' && record.status === 'draft' && record.updatedAt === undefined && id.startsWith(feedStartIdPrefix);
+  return record.type === 'feed' && id.startsWith(feedStartIdPrefix);
+}
+
+export function isFeedStartDraft(record: BabyRecord) {
+  return isQuickFeed(record) && record.status === 'draft' && record.updatedAt === undefined;
+}
+
+export function finishFeedRecord<T extends Omit<BabyRecord, 'id'>>(record: T, clickedAt: number, userId: string) {
+  const endedAt = Math.max(clickedAt, record.occurredAt, record.createdAt);
+  const minutes = Math.max(1, Math.floor(endedAt / 60_000) - Math.floor(record.occurredAt / 60_000));
+  const finished = {
+    ...record,
+    occurredAt: endedAt,
+    updatedAt: endedAt,
+    updatedBy: userId,
+    details: { ...record.details, ...(minutes <= 300 ? { durationMinutes: minutes } : {}) },
+  };
+  if (isRecordComplete('feed', finished.details)) delete finished.status;
+  return finished;
 }
 
 const weightFormatter = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
@@ -77,8 +95,10 @@ export function recordDisplayTime(record: BabyRecord) {
 }
 
 /** Pending sleep counts as complete once its scheduled end has passed. */
-export function isRecordDraft(record: Pick<BabyRecord, 'type' | 'details' | 'status' | 'occurredAt'>, now = Date.now()) {
+export function isRecordDraft(record: BabyRecord, now = Date.now()) {
   const end = estimatedSleepEndAt(record);
   if (end !== undefined) return end > now;
-  return record.status === 'draft' || !isRecordComplete(record.type, record.details || {});
+  if (!isRecordComplete(record.type, record.details)) return true;
+  // Earlier versions left the draft flag on completed quick feeds.
+  return record.status === 'draft' && !(isQuickFeed(record) && record.updatedAt !== undefined);
 }

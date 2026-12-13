@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { DEFAULT_LANGUAGE, translator, type Language } from '../i18n/locale';
 import type { BabyRecord, RecordType } from '../types';
 import { formatTime } from '../lib/date';
+import { milkIntake } from '../lib/feedVolume';
 import {
   calculateStoredMedicineActiveAmount,
   formatMedicineAdministration,
@@ -40,7 +41,8 @@ export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LAN
       const side = details.side === 'left' ? '左邊' : details.side === 'right' ? '右邊' : details.side === 'both' ? '兩邊' : '';
       if (side) parts.push(t(side));
     }
-    if (typeof details.amountMl === 'number') parts.push(`${details.amountMl} mL`);
+    const amount = details.milk ? milkIntake(details.milk) : details.amountMl;
+    if (amount !== undefined) parts.push(`${amount} mL`);
     if (typeof details.durationMinutes === 'number') parts.push(t('{0} 分鐘', details.durationMinutes));
     return parts.join(' | ');
   }

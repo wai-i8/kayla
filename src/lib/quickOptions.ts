@@ -73,7 +73,7 @@ export function quickOptionEntries(input: NewRecordInput): Array<{ field: QuickO
 
   if (input.type === 'feed') {
     if (typeof details.durationMinutes === 'number') entries.push({ field: 'feedDurationMinutes', value: details.durationMinutes });
-    const poured = input.feedPouredMl ?? details.amountMl;
+    const poured = details.milk?.pouredMl ?? details.amountMl;
     if (typeof poured === 'number') entries.push({ field: 'feedAmountMl', value: poured });
   }
   if (input.type === 'nappy' && details.stoolColour?.trim()) {

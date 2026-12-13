@@ -92,6 +92,7 @@ export interface BabyRecord {
     side?: 'left' | 'right' | 'both';
     durationMinutes?: number;
     amountMl?: number;
+    milk?: { pouredMl: number; topUpMl: number; leftoverMl: number };
     nappyType?: 'wet' | 'dirty' | 'both';
     stoolColour?: string;
     valueCelsius?: number;
@@ -110,7 +111,6 @@ export interface NewRecordInput {
   type: RecordType;
   occurredAt: number;
   status?: BabyRecord['status'];
-  feedPouredMl?: number;
   feedStarted?: boolean;
   details: BabyRecord['details'];
 }

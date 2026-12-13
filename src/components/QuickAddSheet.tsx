@@ -25,6 +25,7 @@ import {
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
 import { isFeedStartDraft } from '../lib/records';
+import { milkIntake, storedDetails } from '../lib/feedVolume';
 import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
 import { Icon, type IconName } from './Icon';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -96,7 +97,6 @@ export function QuickAddSheet({
   const [pouredMl, setPouredMl] = useState('');
   const [topUpMl, setTopUpMl] = useState('0');
   const [leftoverMl, setLeftoverMl] = useState('0');
-  const [milkEdited, setMilkEdited] = useState(false);
   const [nappyType, setNappyType] = useState<'wet' | 'dirty' | 'both' | ''>('');
   const [stoolColour, setStoolColour] = useState('');
   const [temperature, setTemperature] = useState('');
@@ -128,7 +128,6 @@ export function QuickAddSheet({
     setPouredMl('');
     setTopUpMl('0');
     setLeftoverMl('0');
-    setMilkEdited(false);
     setNappyType('');
     setStoolColour('');
     setTemperature('');
@@ -184,8 +183,9 @@ export function QuickAddSheet({
       }
       if (editingRecord.type === 'feed') {
         setMethod(details.method ?? 'formula');
-        // A quick start counts the whole bottle until the leftover is entered.
-        if (editingRecord.status === 'draft') setPouredMl(numberInputValue(details.amountMl));
+        setPouredMl(numberInputValue(details.milk?.pouredMl ?? details.amountMl));
+        setTopUpMl(String(details.milk?.topUpMl ?? 0));
+        setLeftoverMl(String(details.milk?.leftoverMl ?? 0));
       }
       setSide(details.side || '');
       setNappyType(details.nappyType || '');
@@ -244,9 +244,8 @@ export function QuickAddSheet({
   const totalPoured = poured === undefined ? undefined : Number((poured + topUp).toFixed(1));
   const validVolume = poured !== undefined && poured >= 1 && poured <= 1000
     && topUp >= 0 && topUp <= 1000 && totalPoured !== undefined && leftover >= 0 && leftover <= totalPoured;
-  const drunk = validVolume
-    ? Number((totalPoured - leftover).toFixed(1))
-    : !milkEdited && editingRecord?.type === 'feed' ? editingRecord.details.amountMl : undefined;
+  const milk = validVolume ? { pouredMl: poured, topUpMl: topUp, leftoverMl: leftover } : undefined;
+  const drunk = milk && milkIntake(milk);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -291,17 +290,11 @@ export function QuickAddSheet({
             setError('實際飲量唔可以多過 1000 mL。');
             return;
           }
-          if (drunk >= 1) {
-            details.amountMl = drunk;
-          } else {
-            const intake = t('飲咗 {0} mL', drunk);
-            const noteLines = (details.note ?? '').split('\n');
-            const updatedNote = noteLines.includes(intake) ? details.note ?? intake : [details.note, intake].filter(Boolean).join('\n');
-            if (updatedNote.length > 1000) {
-              setError('請縮短備註，以便記低實際奶量。');
-              return;
-            }
-            details.note = updatedNote;
+          details.milk = milk;
+          if (drunk >= 1) details.amountMl = drunk;
+          if ((storedDetails(details).note?.length ?? 0) > 1000) {
+            setError('請縮短備註，以便記低實際奶量。');
+            return;
           }
         }
       }
@@ -411,7 +404,6 @@ export function QuickAddSheet({
     try {
       const input: NewRecordInput = { type: recordType, occurredAt, details };
       if (estimatedSleep) input.status = 'draft';
-      if (showAmount && validVolume) input.feedPouredMl = poured;
       if (editingRecord) {
         await onUpdate(editingRecord.id, input);
       } else {
@@ -533,13 +525,13 @@ export function QuickAddSheet({
                     layout="numbers"
                     options={quickOptions.feedAmountMl}
                     selectedValue={poured}
-                    onSelect={(option) => { setPouredMl(String(option.value)); setMilkEdited(true); }}
+                    onSelect={(option) => setPouredMl(String(option.value))}
                     onDelete={onDeleteQuickOption}
                   >
                     <div className="record-milk-fields">
-                      <StepInput type="number" label={t('斟奶量（mL）')} min={1} max={1000} allowTenths value={pouredMl} onChange={(value) => { setPouredMl(value); setMilkEdited(true); }} placeholder={t('例如 90')} />
-                      <StepInput type="number" label={t('追加奶量（mL）')} min={0} max={1000} allowTenths value={topUpMl} onChange={(value) => { setTopUpMl(value); setMilkEdited(true); }} placeholder="0" />
-                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={2000} allowTenths value={leftoverMl} onChange={(value) => { setLeftoverMl(value); setMilkEdited(true); }} placeholder="0" />
+                      <StepInput type="number" label={t('斟奶量（mL）')} min={1} max={1000} allowTenths value={pouredMl} onChange={setPouredMl} placeholder={t('例如 90')} />
+                      <StepInput type="number" label={t('追加奶量（mL）')} min={0} max={1000} allowTenths value={topUpMl} onChange={setTopUpMl} placeholder="0" />
+                      <StepInput type="number" label={t('飲剩（mL）')} min={0} max={2000} allowTenths value={leftoverMl} onChange={setLeftoverMl} placeholder="0" />
                     </div>
                     <output className="record-result" aria-live="polite">
                       <span>{t('實際飲量')}</span>

@@ -10,7 +10,8 @@ import {
   parseScheduleItemStates,
 } from '../lib/planner';
 import { isQuickOptionField, isQuickOptionValue, quickOptionEntries, quickOptionId } from '../lib/quickOptions';
-import { feedStartIdPrefix, isFeedStartDraft, isRecordComplete } from '../lib/records';
+import { feedStartIdPrefix, finishFeedRecord, isFeedStartDraft, isRecordComplete } from '../lib/records';
+import { readDetails, storedDetails } from '../lib/feedVolume';
 import type {
   AuthUser,
   BabyProfile,
@@ -284,7 +285,7 @@ export function useKaylaData(user: AuthUser | null) {
         }> | null;
         const nextRecords = value
           ? Object.entries(value)
-              .map(([id, record]) => ({ ...record, id, details: record.details || {} }))
+              .map(([id, record]) => ({ ...record, id, details: readDetails(record.type, record.details) }))
               .sort((a, b) => b.occurredAt - a.occurredAt)
           : [];
         setRecords(nextRecords);
@@ -372,7 +373,7 @@ export function useKaylaData(user: AuthUser | null) {
     async (input: NewRecordInput) => {
       if (!user) throw new Error('需要先登入');
       const startingFeed = input.type === 'feed' && input.feedStarted;
-      const details = withoutUndefined(input.details);
+      const details = storedDetails(input.details);
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
         type: input.type,
         occurredAt: input.occurredAt,
@@ -384,7 +385,7 @@ export function useKaylaData(user: AuthUser | null) {
       });
       if (isDemo) {
         setRecords((current) => [
-          { ...value, id: `demo-${startingFeed ? feedStartIdPrefix : ''}${Date.now()}`, details: value.details || {} },
+          { ...value, id: `demo-${startingFeed ? feedStartIdPrefix : ''}${Date.now()}`, details: readDetails(value.type, value.details) },
           ...current,
         ].sort((a, b) => b.occurredAt - a.occurredAt));
         try {
@@ -425,21 +426,10 @@ export function useKaylaData(user: AuthUser | null) {
     async (recordId: string) => {
       if (!user) throw new Error('需要先登入');
       const clickedAt = Date.now();
-      const finish = (record: BabyRecord) => {
-        const endedAt = Math.max(clickedAt, record.occurredAt, record.createdAt);
-        const minutes = Math.max(1, Math.floor(endedAt / 60_000) - Math.floor(record.occurredAt / 60_000));
-        return {
-          occurredAt: endedAt,
-          updatedAt: endedAt,
-          updatedBy: user.uid,
-          // Leave the draft status in place so feeding details can be added later.
-          details: { ...record.details, ...(minutes <= 300 ? { durationMinutes: minutes } : {}) },
-        };
-      };
 
       if (isDemo) {
         setRecords((current) => current
-          .map((record) => (record.id === recordId && isFeedStartDraft(record) ? { ...record, ...finish(record) } : record))
+          .map((record) => (record.id === recordId && isFeedStartDraft(record) ? finishFeedRecord(record, clickedAt, user.uid) : record))
           .sort((a, b) => b.occurredAt - a.occurredAt));
         return;
       }
@@ -448,7 +438,7 @@ export function useKaylaData(user: AuthUser | null) {
         if (!stored) return null;
         const record: BabyRecord = { ...stored, id: recordId };
         if (!isFeedStartDraft(record)) return undefined;
-        return { ...stored, ...finish(record) };
+        return finishFeedRecord(stored, clickedAt, user.uid);
       }, { applyLocally: false });
     },
     [isDemo, user],
@@ -460,7 +450,7 @@ export function useKaylaData(user: AuthUser | null) {
       const existing = records.find((record) => record.id === recordId);
       if (!existing) throw new Error('搵唔到要修改嘅紀錄');
 
-      const details = withoutUndefined(input.details);
+      const details = storedDetails(input.details);
       const value = withoutUndefined<Omit<BabyRecord, 'id'>>({
         type: input.type,
         occurredAt: input.occurredAt,
@@ -476,7 +466,7 @@ export function useKaylaData(user: AuthUser | null) {
       if (isDemo) {
         setRecords((current) => current
           .map((record) => (record.id === recordId
-            ? { ...value, id: recordId, details: value.details || {} }
+            ? { ...value, id: recordId, details: readDetails(value.type, value.details) }
             : record))
           .sort((a, b) => b.occurredAt - a.occurredAt));
         try {
