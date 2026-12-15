@@ -50,7 +50,7 @@ export function StepInput(props: StepInputProps) {
     const onWheel = (event: WheelEvent) => {
       if (!event.deltaY || event.ctrlKey || inputRef.current?.matches(':disabled')) return;
       event.preventDefault();
-      adjustRef.current(Math.sign(event.deltaY));
+      adjustRef.current(-Math.sign(event.deltaY));
     };
     control.addEventListener('wheel', onWheel, { passive: false });
     return () => control.removeEventListener('wheel', onWheel);
