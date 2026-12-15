@@ -596,6 +596,7 @@
   "今日摘要；選擇類型查看紀錄": "Today’s summary. Choose a type to view records.",
   "查看餵奶紀錄；今日已有 {0} 次；{1}": "View feeding records. {0} {0|feed|feeds} today. {1}",
   "最近 {0}": "Last at {0}",
+  "下次：{0}": "Next: {0}",
   "次": "{0|feed|feeds}",
   "查看尿片紀錄；今日已有 {0} 塊；{1}": "View nappy records. {0} {0|nappy|nappies} today. {1}",
   "塊": "{0|nappy|nappies}",

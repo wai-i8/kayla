@@ -10,7 +10,7 @@ import type { BabyProfile, BabyRecord, RecordFilter } from '../types';
 import { Icon } from '../components/Icon';
 import { StepInput } from '../components/StepInput';
 import { formatMedicineAdministration } from '../lib/medicine';
-import { formatWeightKg, isRecordDraft, recordDisplayTime } from '../lib/records';
+import { formatWeightKg, isFeedStartDraft, isRecordDraft, recordDisplayTime } from '../lib/records';
 import { useSleepClock } from '../hooks/useSleepClock';
 import { DailyBabyReminders } from '../components/DailyBabyReminders';
 
@@ -99,6 +99,9 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const today = summariseDay(recordsBetween(todayStart, tomorrowStart), now);
   const yesterday = summariseDay(recordsBetween(yesterdayStart, todayStart), now);
   const latest = summariseDay(records, now);
+  const lastFeed = latest.feeds.find((feed) => !isFeedStartDraft(feed) && feed.occurredAt <= now);
+  const lastFeedLabel = lastFeed ? t('最近 {0}', formatTime(lastFeed.occurredAt)) : t('未有紀錄');
+  const nextFeedLabel = lastFeed ? t('下次：{0}', formatTime(lastFeed.occurredAt + 3 * 3_600_000)) : '';
   const lastAmount = latest.feeds.find((feed) => feed.details.amountMl !== undefined)?.details.amountMl;
   const feedAmount = editedFeedAmount ?? String(lastAmount ?? '');
   const latestWeight = latest.lastWeight?.details.weightKg;
@@ -142,13 +145,18 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
 
   const feedCard = (
     <div className="stat-card feed-stat-card">
-      <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄'))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
+      <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, [lastFeedLabel, nextFeedLabel].join(' ').trim())} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
         <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
         <span>{t('餵奶')}</span>
       </button>
       <div className="stat-count-row">
         <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
-        {!pendingFeed && <span className="stat-detail">{today.lastFeed ? t('最近 {0}', formatTime(today.lastFeed.occurredAt)) : t('未有紀錄')}</span>}
+        {!pendingFeed && (
+          <span className="stat-detail feed-times">
+            <span>{lastFeedLabel}</span>
+            {nextFeedLabel && <span>{nextFeedLabel}</span>}
+          </span>
+        )}
         <form className="stat-actions" onSubmit={(event) => { event.preventDefault(); void toggleFeed(); }}>
           {pendingFeed ? (
             pendingFeed.details.amountMl !== undefined && <span>{pendingFeed.details.amountMl} mL</span>
