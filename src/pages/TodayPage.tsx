@@ -101,7 +101,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const latest = summariseDay(records, now);
   const lastFeed = latest.feeds.find((feed) => !isFeedStartDraft(feed) && feed.occurredAt <= now);
   const lastFeedLabel = lastFeed ? t('最近 {0}', formatTime(lastFeed.occurredAt)) : t('未有紀錄');
-  const nextFeedLabel = lastFeed ? t('下次：{0}', formatTime(lastFeed.occurredAt + 3 * 3_600_000)) : '';
+  const nextFeedLabel = lastFeed ? t('下次 {0}', formatTime(lastFeed.occurredAt + 3 * 3_600_000)) : '';
   const lastAmount = latest.feeds.find((feed) => feed.details.amountMl !== undefined)?.details.amountMl;
   const feedAmount = editedFeedAmount ?? String(lastAmount ?? '');
   const latestWeight = latest.lastWeight?.details.weightKg;
