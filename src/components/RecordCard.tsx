@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { DEFAULT_LANGUAGE, translator, type Language } from '../i18n/locale';
 import type { BabyRecord, RecordType } from '../types';
@@ -83,11 +84,36 @@ interface RecordCardProps {
   record: BabyRecord;
   now: number;
   compact?: boolean;
+  onFinishFeed?: (recordId: string) => Promise<void>;
   onEdit?: (record: BabyRecord) => void;
   onDelete?: (record: BabyRecord) => void;
 }
 
-export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCardProps) {
+function FinishFeedButton({ onFinish }: { onFinish: () => Promise<void> }) {
+  const { t } = useLanguage();
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle');
+
+  const finish = async () => {
+    setStatus('saving');
+    try {
+      await onFinish();
+      setStatus('idle');
+    } catch {
+      setStatus('error');
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className="primary-button record-finish-feed" disabled={status === 'saving'} onClick={finish}>
+        {status === 'saving' ? t('儲存中…') : t('結束飲奶')}
+      </button>
+      {status === 'error' && <span className="feed-action-error" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
+    </>
+  );
+}
+
+export function RecordCard({ record, now, compact, onFinishFeed, onEdit, onDelete }: RecordCardProps) {
   const { language, t } = useLanguage();
   const item = meta[record.type] || meta.note;
   const label = t(item.label);
@@ -96,6 +122,7 @@ export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCar
   const author = record.createdByLabel || '家庭成員';
   const parentName = parentNames.get(author.trim().toLowerCase());
   const draft = isRecordDraft(record, now);
+  const feeding = isFeedStartDraft(record);
   const estimatedEnd = estimatedSleepEndAt(record);
   const displayedTime = formatTime(estimatedEnd ?? record.occurredAt);
   const medicineConcentration = record.type === 'medicine'
@@ -120,11 +147,13 @@ export function RecordCard({ record, now, compact, onEdit, onDelete }: RecordCar
       <div className={`record-icon tone-${item.tone}`}><Icon name={item.icon} size={20} /></div>
       <div className="record-copy">
         <div className="record-heading">
-          <span>{label}</span> <span aria-hidden="true">|</span> <time>{isFeedStartDraft(record) ? t('開始 {0}', displayedTime) : displayedTime}</time>
+          <span>{label}</span> <span aria-hidden="true">|</span> <time>{feeding ? t('開始 {0}', displayedTime) : displayedTime}</time>
         </div>
         <div className="record-title-row">
           <strong>{recordTitle(record, language, now)}</strong>
-          {draft && estimatedEnd === undefined && <span className="record-draft-badge">{t('待補資料')}</span>}
+          {feeding && onFinishFeed
+            ? <FinishFeedButton onFinish={() => onFinishFeed(record.id)} />
+            : draft && estimatedEnd === undefined && <span className="record-draft-badge">{t('待補資料')}</span>}
         </div>
         {!compact && medicineDetail && <p>{medicineDetail}</p>}
         {!compact && record.type === 'nappy' && details.stoolColour && (

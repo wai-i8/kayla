@@ -16,6 +16,7 @@ interface RecordsPageProps {
   currentUserId: string;
   canManageAll: boolean;
   onAdd: () => void;
+  onFinishFeed: (recordId: string) => Promise<void>;
   onEdit: (record: BabyRecord) => void;
   onDelete: (id: string) => Promise<void>;
 }
@@ -31,7 +32,7 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
   { value: 'note', label: '備註' },
 ];
 
-export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onEdit, onDelete }: RecordsPageProps) {
+export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
   const now = useSleepClock(records);
   const [showVolume, setShowVolume] = useState(false);
@@ -121,6 +122,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
                 key={record.id}
                 record={record}
                 now={now}
+                onFinishFeed={canManage ? onFinishFeed : undefined}
                 onEdit={canManage ? onEdit : undefined}
                 onDelete={canManage ? (item) => { setDeleteError(''); setDeleting(item); } : undefined}
               />
