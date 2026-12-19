@@ -302,7 +302,7 @@ button.side-brand {
 .record-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; color: var(--muted); font-size: 11px; }
 .record-heading span { font-weight: 700; }
 .record-copy strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.record-copy p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.record-copy p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .record-copy small { display: block; margin-top: 7px; color: var(--soft-muted); font-size: 10px; }
 .record-title-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .record-title-row strong { min-width: 0; }
@@ -482,6 +482,12 @@ button.side-brand {
 .photo-page-header { margin-bottom: 18px; }
 .photo-privacy-note { display: flex; align-items: center; gap: 9px; margin-bottom: 24px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--sage-soft); color: var(--sage-dark); font-size: 11px; line-height: 1.55; }
 .photo-privacy-note svg { flex: 0 0 auto; }
+.device-drafts { display: grid; gap: 6px; min-width: 0; margin: 12px 0 20px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--gold-soft); }
+.device-drafts small { font-size: 12px; }
+.device-drafts > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.device-drafts button:first-child { min-width: 0; overflow-wrap: anywhere; text-align: left; }
+.device-drafts button:last-child { flex-shrink: 0; }
+.draft-toast { position: fixed; z-index: 200; top: calc(14px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; pointer-events: none; padding: 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--sage-soft); color: var(--sage-dark); font-size: 14px; font-weight: 700; box-shadow: 0 4px 16px #0002; }
 .photo-page-error { display: flex; align-items: center; gap: 9px; margin-bottom: 20px; }
 .photo-loading { display: grid; min-height: 360px; place-content: center; justify-items: center; gap: 12px; color: var(--muted); }
 .photo-loading > span { width: 28px; height: 28px; border: 3px solid var(--sage-soft); border-top-color: var(--sage-dark); border-radius: 50%; animation: spin .8s linear infinite; }

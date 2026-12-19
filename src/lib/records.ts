@@ -1,6 +1,8 @@
 import type { BabyRecord, RecordType } from '../types';
 import { canonicalMedicineConcentration, parseMedicineConcentration } from './medicine';
 import { estimatedSleepEndAt } from './sleep';
+import { dateInputValue, timeInputValue } from './date';
+import { draftInput, formTimestamp, readDraft } from './recordDraft';
 
 type RecordDetails = BabyRecord['details'];
 export const feedStartIdPrefix = 'feed-start-';
@@ -17,6 +19,14 @@ export function isFeedStartDraft(record: BabyRecord) {
 export function finishFeedRecord<T extends Omit<BabyRecord, 'id'>>(record: T, clickedAt: number, userId: string) {
   const endedAt = Math.max(clickedAt, record.occurredAt, record.createdAt);
   const minutes = Math.max(1, Math.floor(endedAt / 60_000) - Math.floor(record.occurredAt / 60_000));
+  const draft = readDraft(record);
+  if (draft || minutes > 300) {
+    const input = draftInput('feed', {
+      method: 'formula', pouredMl: String(record.details?.amountMl ?? ''), ...draft,
+      date: dateInputValue(endedAt), time: timeInputValue(endedAt), start: timeInputValue(record.occurredAt), duration: minutes,
+    }, endedAt);
+    return { ...record, ...input, occurredAt: endedAt, updatedAt: endedAt, updatedBy: userId };
+  }
   const finished = {
     ...record,
     occurredAt: endedAt,
@@ -91,6 +101,11 @@ export function isRecordComplete(type: RecordType, details: RecordDetails = {}) 
 }
 
 export function recordDisplayTime(record: BabyRecord) {
+  const fields = readDraft(record);
+  if (fields) {
+    const time = formTimestamp(fields.date, fields.time);
+    if (Number.isFinite(time)) return time;
+  }
   return estimatedSleepEndAt(record) ?? record.occurredAt;
 }
 

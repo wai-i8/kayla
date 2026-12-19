@@ -1,3 +1,6 @@
+import { useDrafts } from '../hooks/useDeviceDrafts';
+import { DeviceDraftList } from '../components/DeviceDraftList';
+import { formTimestamp } from '../lib/recordDraft';
 import { useLanguage } from '../i18n/LanguageProvider';
 import type { Language, Translate } from '../i18n/locale';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
@@ -35,6 +38,8 @@ function groupPhotos(photos: BabyPhoto[]) {
 
 export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, initialFile, onInitialFileConsumed }: PhotosPageProps) {
   const { language, t } = useLanguage();
+  const drafts = useDrafts();
+  const [draftId, setDraftId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -66,6 +71,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
   const yesterdayDate = dateInputValue(startOfUkDay(-1));
 
   const resetEditor = () => {
+    setDraftId(null);
     setFile(null);
     setDate(dateInputValue());
     setTime(timeInputValue());
@@ -110,6 +116,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
 
   useEffect(() => {
     if (!initialFile) return;
+    setDraftId(null);
     setFile(initialFile);
     setDate(dateInputValue());
     setTime(timeInputValue());
@@ -131,32 +138,35 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
       setFormError('請選擇相片檔案。');
       return;
     }
-    if (nextFile.size > 25 * 1024 * 1024) {
-      setFormError('原相片大過 25 MB，請先縮細再上傳。');
-      return;
-    }
     setFile(nextFile);
     setFormError('');
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!file) {
-      setFormError('請先影相或者揀一張相。');
-      return;
-    }
-    const capturedAt = inputsToTimestamp(date, time);
-    if (!Number.isFinite(capturedAt) || capturedAt < 946_684_800_000 || capturedAt > Date.now() + 600_000) {
-      setFormError('相片日期或時間唔正確。');
-      return;
-    }
-
+    const capturedAt = formTimestamp(date, time);
     setSaving(true);
     setFormError('');
     const controller = new AbortController();
     uploadController.current = controller;
     try {
-      await onAdd({ file, capturedAt, caption, signal: controller.signal });
+      const keepDraft = () => drafts.put({
+        id: draftId ?? 'photo-' + crypto.randomUUID(), kind: 'photo', value: { file, date, time, caption },
+      });
+      if (!file || caption.length > 500 || !Number.isFinite(capturedAt) || capturedAt < Date.UTC(2000, 0, 1) || capturedAt > Date.now()) {
+        await keepDraft();
+      } else {
+        try {
+          await onAdd({ file, capturedAt, caption, signal: controller.signal });
+        } catch (error) {
+          if (controller.signal.aborted) throw error;
+          await keepDraft();
+          setAddOpen(false);
+          resetEditor();
+          return;
+        }
+        if (draftId) await drafts.discard(draftId);
+      }
       setAddOpen(false);
       resetEditor();
     } catch (saveError) {
@@ -173,7 +183,8 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
 
   const openEdit = () => {
     if (!viewing) return;
-    setEditCaption(viewing.caption || '');
+    const draft = drafts.items.find(item => item.id === 'caption-' + viewing.id);
+    setEditCaption(draft?.kind === 'caption' ? draft.value : viewing.caption || '');
     setEditError('');
     setEditOpen(true);
   };
@@ -183,7 +194,19 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
     setEditing(true);
     setEditError('');
     try {
-      await onUpdate(viewing, { caption: editCaption.trim() });
+      const id = 'caption-' + viewing.id;
+      if (editCaption.length > 500) {
+        await drafts.put({ kind: 'caption', id, value: editCaption });
+      } else {
+        try {
+          await onUpdate(viewing, { caption: editCaption.trim() });
+        } catch {
+          await drafts.put({ kind: 'caption', id, value: editCaption });
+          setEditOpen(false);
+          return;
+        }
+        if (drafts.items.some(d => d.id === id)) await drafts.discard(id);
+      }
       setEditOpen(false);
     } catch (saveError) {
       setEditError(saveError instanceof Error ? saveError.message : '未能儲存 caption，請再試。');
@@ -198,6 +221,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
     setDeleteError('');
     try {
       await onDelete(viewing);
+      if (drafts.items.some(d => d.id === 'caption-' + viewing.id)) await drafts.discard('caption-' + viewing.id);
       setViewingId(null);
       setDeleteConfirm(false);
       setDeleteError('');
@@ -226,6 +250,25 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
       </header>
 
       <div className="photo-privacy-note"><Icon name="shield" size={18} /><span>{t('相片先喺手機壓縮成私人 JPEG，再上傳到 Firebase Storage；唔會保存公開下載網址。')}</span></div>
+
+      <DeviceDraftList items={drafts.items.flatMap(draft => draft.kind === 'photo' ? [{
+        id: draft.id,
+        label: draft.value.caption.slice(0, 60) || draft.value.file?.name || draft.value.date || t('新增相片'),
+        open: () => {
+          setDraftId(draft.id);
+          setFile(draft.value.file);
+          setDate(draft.value.date);
+          setTime(draft.value.time);
+          setCaption(draft.value.caption);
+          setAddOpen(true);
+        },
+      }] : draft.kind === 'caption' ? [{
+        id: draft.id, label: draft.value.slice(0, 60), open: () => {
+          setViewingId(draft.id.slice('caption-'.length));
+          setEditCaption(draft.value);
+          setEditOpen(true);
+        },
+      }] : [])} />
 
       {error && <div className="form-error photo-page-error" role="alert"><Icon name="alert" size={18} />{t(error)}</div>}
 
@@ -267,7 +310,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
             <input ref={cameraInput} className="sr-only" type="file" accept="image/*" capture="environment" onChange={chooseFile} tabIndex={-1} />
             <input ref={galleryInput} className="sr-only" type="file" accept="image/*" onChange={chooseFile} tabIndex={-1} />
 
-            <form className="photo-form" onSubmit={submit}>
+            <form noValidate className="photo-form" onSubmit={submit}>
               {file && previewUrl ? (
                 <div className="photo-preview"><img src={previewUrl} alt={t('準備上傳嘅相片預覽')} /></div>
               ) : (
@@ -280,15 +323,16 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
               </div>
 
               <div className="form-row two-columns photo-date-fields">
-                <label className="field"><span>{t('拍攝日期')}</span><input type="date" min="2000-01-01" max={dateInputValue()} value={date} onChange={(event) => setDate(event.target.value)} required /></label>
+                <label className="field"><span>{t('拍攝日期')}</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></label>
                 <StepInput type="time" label={t('拍攝時間')} value={time} onChange={setTime} required />
               </div>
-              <label className="field"><span>{t('相片說明（可留空）')}</span><textarea rows={2} maxLength={500} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t('例如：第一次返到屋企')} /></label>
+              <label className="field"><span>{t('相片說明（可留空）')}</span><textarea rows={2} value={caption} onChange={(event) => setCaption(event.target.value)} placeholder={t('例如：第一次返到屋企')} /></label>
               <p className="photo-processing-note">{t('上傳前會自動校正方向、縮至最長邊約 1920px，並移除原相嘅 EXIF／GPS metadata。')}</p>
+              <p className="photo-processing-note">{t('未完成嘅相片草稿會保留原檔喺呢部裝置。')}</p>
               {formError && <div className="form-error" role="alert">{t(formError)}</div>}
               <div className="photo-save-actions">
                 {saving && <button type="button" className="secondary-button" onClick={() => uploadController.current?.abort()}>{t('取消上傳')}</button>}
-                <button type="submit" className="primary-button photo-save-button" disabled={saving || !file}>{saving ? t('正在壓縮同上傳…') : t('儲存到私人相簿')}</button>
+                <button type="submit" className="primary-button photo-save-button" disabled={saving}>{saving ? t('儲存中…') : !file ? t('儲存草稿') : t('儲存到私人相簿')}</button>
               </div>
             </form>
           </section>
@@ -306,7 +350,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
             <button type="button" className="photo-viewer-nav previous" onClick={() => moveViewer(-1)} disabled={viewingIndex <= 0} aria-label={t('上一張相')}><Icon name="chevron" /></button>
             <button type="button" className="photo-viewer-nav next" onClick={() => moveViewer(1)} disabled={viewingIndex >= ordered.length - 1} aria-label={t('下一張相')}><Icon name="chevron" /></button>
             <footer className="photo-viewer-footer">
-              <div className="photo-viewer-caption"><p>{viewing.caption || t('冇相片說明')}</p><small>{t('由')} {viewing.createdByLabel || t('家庭成員')} {t('加入')}</small></div>
+              <div className="photo-viewer-caption"><p>{drafts.items.some(d => d.id === 'caption-' + viewing.id) ? t('本機草稿') : viewing.caption || t('冇相片說明')}</p><small>{t('由')} {viewing.createdByLabel || t('家庭成員')} {t('加入')}</small></div>
               {!deleteConfirm && <>
                 <button type="button" className="photo-caption-edit-button" data-testid="edit-photo-caption" onClick={openEdit} aria-label={t('編輯相片 caption')}><Icon name="edit" size={16} />{t('編輯 caption')}</button>
                 <button type="button" className="icon-button photo-delete-button" onClick={() => setDeleteConfirm(true)} aria-label={t('刪除相片')}><Icon name="trash" /></button>
@@ -315,7 +359,7 @@ export function PhotosPage({ photos, loading, error, onAdd, onDelete, onUpdate, 
             {editOpen && (
               <section className="photo-caption-edit-panel" data-testid="photo-caption-editor" role="dialog" aria-modal="true" aria-labelledby="photo-caption-edit-title">
                 <p id="photo-caption-edit-title">{t('編輯相片 caption')}</p>
-                <textarea aria-label={t('相片 caption')} maxLength={500} rows={3} value={editCaption} onChange={(event) => setEditCaption(event.target.value)} />
+                <textarea aria-label={t('相片 caption')} rows={3} value={editCaption} onChange={(event) => setEditCaption(event.target.value)} />
                 {editError && <span className="form-error" role="alert">{t(editError)}</span>}
                 <div>
                   <button type="button" className="secondary-button" disabled={editing} onClick={() => setEditOpen(false)}>{t('取消')}</button>

@@ -1,4 +1,6 @@
 import { useLanguage } from '../i18n/LanguageProvider';
+import { useDrafts } from '../hooks/useDeviceDrafts';
+import { DeviceDraftList } from '../components/DeviceDraftList';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser, BabyProfile } from '../types';
 import { BabyProfileFields } from '../components/BabyProfileFields';
@@ -29,35 +31,43 @@ const emptyProfile: BabyProfile = {
 
 export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onThemeChange, onSaveProfile, onLogout }: SettingsPageProps) {
   const { t } = useLanguage();
-  const [form, setForm] = useState<BabyProfile>(profile || emptyProfile);
+  const drafts = useDrafts();
+  const draft = drafts.items.find(item => item.kind === 'profile');
+  const savedForm = (canEditProfile && draft?.value) || profile || emptyProfile;
+  const [form, setForm] = useState<BabyProfile>(savedForm);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
-  useEffect(() => setForm(profile || emptyProfile), [profile]);
+  useEffect(() => setForm(savedForm), [savedForm]);
 
   const update = <K extends keyof BabyProfile>(key: K, value: BabyProfile[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
     setMessage('');
   };
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canEditProfile) return;
-    if (!form.name.trim() || !form.dateOfBirth) {
-      setMessage('請填寫 BB 名稱同出生日期。');
-      return;
-    }
-    if (form.dateOfBirth > dateInputValue()) {
-      setMessage('出生日期唔可以係未來日期。');
-      return;
-    }
     setSaving(true);
     setMessage('');
     try {
-      await onSaveProfile({ ...form, name: form.name.trim() });
+      if (!event.currentTarget.checkValidity() || !form.name.trim() || !form.dateOfBirth
+        || form.dateOfBirth.length !== 10 || form.dateOfBirth < '1900-01-01' || form.dateOfBirth > dateInputValue()
+        || form.name.length > 80 || (form.allergies?.length ?? 0) > 500 || (form.notes?.length ?? 0) > 2000
+        || [form.birthPlace, form.gpName, form.healthVisitor].some(text => text && text.length > 200)) {
+        await drafts.put({ id: 'profile', kind: 'profile', value: form });
+        return;
+      }
+      try {
+        await onSaveProfile({ ...form, name: form.name.trim() });
+      } catch {
+        await drafts.put({ id: 'profile', kind: 'profile', value: form });
+        return;
+      }
+      if (draft) await drafts.discard(draft.id);
       setMessage('BB 資料已經儲存。');
     } catch {
-      setMessage('未能儲存，請檢查 Firebase 權限。');
+      setMessage('未能儲存本機草稿，請檢查瀏覽器儲存空間。');
     } finally {
       setSaving(false);
     }
@@ -82,10 +92,13 @@ export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onT
           </fieldset>
         </section>
 
-        <form className="settings-card profile-form" onSubmit={submit}>
-          <div className="settings-card-heading"><span className="settings-icon"><Icon name="user" /></span><div><h2>{t('BB 基本資料')}</h2><p>{t('出生日期會用嚟計算日齡同疫苗參考日期。填咗名稱同出生日期就可以儲存，其他欄位可以留空。')}</p></div></div>
+        <form noValidate className="settings-card profile-form" onSubmit={submit}>
+          <div className="settings-card-heading"><span className="settings-icon"><Icon name="user" /></span><div><h2>{t('BB 基本資料')}</h2><p>{t('出生日期會用嚟計算日齡同疫苗參考日期。資料未齊都可以先儲存草稿。')}</p></div></div>
           {!canEditProfile && <div className="read-only-notice"><Icon name="shield" size={18} />{t('屋企人帳戶可以查看資料，但 BB 基本資料只可以由主要帳戶修改。')}</div>}
           <fieldset className="profile-fields" disabled={!canEditProfile}>
+            {canEditProfile && draft && <DeviceDraftList items={[{
+              id: draft.id, label: t('BB 基本資料'), open: () => document.querySelector<HTMLInputElement>('.profile-fields input')?.focus(),
+            }]} />}
             <BabyProfileFields profile={form} onChange={update} />
             {message && <div className={message === 'BB 資料已經儲存。' ? 'form-success' : 'form-error'} role="status">{t(message)}</div>}
             <button className="primary-button" disabled={saving}>{saving ? t('儲存中…') : t('儲存 BB 資料')}</button>

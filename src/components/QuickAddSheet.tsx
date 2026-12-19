@@ -24,6 +24,7 @@ import {
   parseMedicineConcentration,
 } from '../lib/medicine';
 import { isMedicineQuickValue } from '../lib/quickOptions';
+import { draftInput, formTimestamp, readDraft } from '../lib/recordDraft';
 import { isFeedStartDraft } from '../lib/records';
 import { milkIntake, storedDetails } from '../lib/feedVolume';
 import { estimatedSleepEndAt, formatSleepDuration } from '../lib/sleep';
@@ -36,9 +37,8 @@ interface QuickAddSheetProps {
   open: boolean;
   initialType?: RecordType;
   onClose: () => void;
-  onSave: (record: NewRecordInput) => Promise<void>;
+  onSave: (record: NewRecordInput, existing: BabyRecord | undefined, fallback: NewRecordInput) => Promise<void>;
   editingRecord?: BabyRecord | null;
-  onUpdate: (recordId: string, record: NewRecordInput) => Promise<void>;
   quickOptions: QuickOptionsByField;
   onDeleteQuickOption: (field: QuickOptionField, id: string) => Promise<void>;
 }
@@ -84,7 +84,6 @@ export function QuickAddSheet({
   onClose,
   onSave,
   editingRecord = null,
-  onUpdate,
   quickOptions,
   onDeleteQuickOption,
 }: QuickAddSheetProps) {
@@ -172,6 +171,34 @@ export function QuickAddSheet({
     resetForm();
     if (initialType && !editingRecord) selectType(initialType);
     if (editingRecord) {
+      const draft = readDraft(editingRecord);
+      if (draft) {
+        setType(editingRecord.type);
+        if (feedDraftStartedAt === undefined) {
+          setDate(draft.date);
+          setTime(draft.time);
+        }
+        setRecordStart({ time: draft.start ?? '', durationMinutes: draft.duration });
+        setMethod(draft.method ?? '');
+        setSide(draft.side ?? '');
+        setPouredMl(draft.pouredMl ?? '');
+        setTopUpMl(draft.topUpMl ?? '0');
+        setLeftoverMl(draft.leftoverMl ?? '0');
+        setNappyType(draft.nappyType ?? '');
+        setStoolColour(draft.stoolColour ?? '');
+        setTemperature(draft.temperature ?? '');
+        setMeasurementSite(draft.measurementSite ?? '');
+        setMedicineName(draft.medicineName ?? '');
+        setMedicineConcentrationAmount(draft.medicineConcentrationAmount ?? '');
+        setMedicineConcentrationUnit(draft.medicineConcentrationUnit ?? 'mg');
+        setMedicineConcentrationPerAmount(draft.medicineConcentrationPerAmount ?? '');
+        setMedicineConcentrationPerUnit(draft.medicineConcentrationPerUnit ?? 'mL');
+        setMedicineAmount(draft.medicineAmount ?? '');
+        setMedicineAmountUnit(draft.medicineAmountUnit ?? 'mL');
+        setWeightKg(draft.weightKg ?? '');
+        setNote(draft.note ?? '');
+        return;
+      }
       const details = editingRecord.details;
       const recordedTime = estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt;
       setType(editingRecord.type);
@@ -220,7 +247,7 @@ export function QuickAddSheet({
 
   if (!open) return null;
 
-  const previousEnd = hasInterval && editingRecord && feedDraftStartedAt === undefined
+  const previousEnd = hasInterval && editingRecord && !readDraft(editingRecord) && feedDraftStartedAt === undefined
     ? (estimatedSleepEndAt(editingRecord) ?? editingRecord.occurredAt)
     : undefined;
   const endUnchanged = previousEnd !== undefined
@@ -247,21 +274,12 @@ export function QuickAddSheet({
   const milk = validVolume ? { pouredMl: poured, topUpMl: topUp, leftoverMl: leftover } : undefined;
   const drunk = milk && milkIntake(milk);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const recordType = editingRecord?.type || type;
-    if (!recordType) return;
-
-    if (hasInterval && !validEnd) {
-      setError(isFeed ? '餵奶結束時間無效，請重新選擇。' : '睡眠結束時間無效，請重新選擇。');
-      return;
-    }
-    const now = Date.now();
-    const recordTime = intervalEnd ?? inputsToTimestamp(date, time);
-    if (!Number.isFinite(recordTime) || (recordType !== 'sleep' && recordTime > now + 10 * 60_000)) {
-      setError('紀錄時間唔可以係未來時間。');
-      return;
-    }
+  const buildRecord = (recordType: RecordType, now: number): NewRecordInput | undefined => {
+    if (hasInterval && !validEnd) return;
+    if (note.length > 1000 || (recordType === 'nappy' && stoolColour.length > 80)
+      || (recordType === 'medicine' && medicineName.length > 120)) return;
+    const recordTime = intervalEnd ?? formTimestamp(date, time);
+    if (!Number.isFinite(recordTime) || recordTime < Date.UTC(2020, 0, 1) || (recordType !== 'sleep' && recordTime > now)) return;
 
     const details: NewRecordInput['details'] = {};
     const estimatedSleep = recordType === 'sleep' && recordTime > now;
@@ -273,29 +291,17 @@ export function QuickAddSheet({
       if (method === 'breast' && side) details.side = side;
 
       if (recordStart.time) {
-        if (!validDuration) {
-          setError('請核對開始同結束時間，餵奶時間須介乎 1 至 300 分鐘。');
-          return;
-        }
+        if (!validDuration) return;
         details.durationMinutes = intervalMinutes;
       }
 
       if (showAmount) {
-        if ((poured !== undefined || topUp > 0 || leftover > 0) && !validVolume) {
-          setError(poured === undefined ? '請先輸入斟奶量。' : '飲剩奶量唔可以多過斟奶量加追加奶量。');
-          return;
-        }
+        if ((poured !== undefined || topUp !== 0 || leftover !== 0) && !validVolume) return;
         if (drunk !== undefined) {
-          if (drunk > 1000) {
-            setError('實際飲量唔可以多過 1000 mL。');
-            return;
-          }
+          if (drunk > 1000 || (drunk > 0 && drunk < 1)) return;
           details.milk = milk;
           if (drunk >= 1) details.amountMl = drunk;
-          if ((storedDetails(details).note?.length ?? 0) > 1000) {
-            setError('請縮短備註，以便記低實際奶量。');
-            return;
-          }
+          if ((storedDetails(details).note?.length ?? 0) > 1000) return;
         }
       }
     }
@@ -309,109 +315,74 @@ export function QuickAddSheet({
       const temperatureText = temperature.trim();
       if (temperatureText) {
         const value = Number(temperatureText);
-        if (!Number.isFinite(value) || value < 30 || value > 45) {
-          setError('體溫請輸入 30–45°C。');
-          return;
-        }
+        if (!Number.isFinite(value) || value < 30 || value > 45) return;
         details.valueCelsius = value;
       }
       if (measurementSite) details.measurementSite = measurementSite;
     }
     if (recordType === 'sleep' && recordStart.time) {
-      if (!validDuration) {
-        setError('請輸入有效嘅開始同結束時間，睡眠時間須介乎 1 分鐘至 24 小時。');
-        return;
-      }
+      if (!validDuration) return;
       details.sleepMinutes = intervalMinutes;
     }
     if (estimatedSleep) {
-      if (!validDuration) {
-        setError('結束時間未到，請先填寫開始時間。');
-        return;
-      }
+      if (!validDuration) return;
       occurredAt = intervalStartAt(recordTime, intervalMinutes);
-      if (occurredAt > now) {
-        setError('睡眠開始時間唔可以係未來時間。');
-        return;
-      }
+      if (occurredAt > now) return;
     }
     if (recordType === 'medicine') {
       const hasAnyMedicineDetails = Boolean(
         medicineName.trim()
         || medicineConcentrationAmount.trim()
         || medicineConcentrationPerAmount.trim()
-        || medicineAmount.trim(),
+        || medicineAmount.trim()
+        || medicineConcentrationUnit !== 'mg' || medicineAmountUnit !== 'mL' || medicineConcentrationPerUnit !== 'mL',
       );
       if (hasAnyMedicineDetails) {
-        if (!medicineName.trim()) {
-          setError('填寫藥物資料後，請同時輸入藥物名稱。');
-          return;
-        }
-        const concentrationAmount = Number(medicineConcentrationAmount);
-        const concentrationPerAmount = Number(medicineConcentrationPerAmount);
-        const administeredAmount = Number(medicineAmount);
-        if (!administeredAmount || administeredAmount <= 0 || administeredAmount > 100) {
-          setError('請輸入有效嘅服用份量。');
-          return;
-        }
-        if (!concentrationAmount || concentrationAmount <= 0 || concentrationAmount > 1_000_000) {
-          setError('請依藥物標籤輸入有效濃度含量。');
-          return;
-        }
-        if (!concentrationPerAmount || concentrationPerAmount <= 0 || concentrationPerAmount > 1_000) {
-          setError('請輸入濃度嘅「基準份量」。');
-          return;
-        }
-        if (medicineConcentrationPerUnit === '滴' && !Number.isInteger(concentrationPerAmount)) {
-          setError('濃度以滴為單位時，請輸入完整滴數。');
-          return;
-        }
-        if (medicineAmountUnit === '滴' && !Number.isInteger(administeredAmount)) {
-          setError('服用份量以滴為單位時，請輸入完整滴數。');
-          return;
-        }
-        if (medicineConcentrationPerUnit !== medicineAmountUnit) {
-          setError('濃度嘅份量單位同服用份量單位要一致。');
-          return;
-        }
+        if (!medicineName.trim()) return;
+        if (!hasStructuredMedicineValue(currentMedicineValue) || medicineConcentrationPerUnit !== medicineAmountUnit) return;
         details.medicineName = medicineName.trim();
-        details.concentration = canonicalMedicineConcentration({
-          medicineConcentrationAmount: concentrationAmount,
-          medicineConcentrationUnit,
-          medicineConcentrationPerAmount: concentrationPerAmount,
-          medicineConcentrationPerUnit,
-          medicineAmount: administeredAmount,
-          medicineAmountUnit,
-        });
+        details.concentration = canonicalMedicineConcentration(currentMedicineValue);
+        if (!parseMedicineConcentration(details.concentration)) return;
         // Keep the established key so current live Database Rules and old clients remain compatible.
-        details.doseMl = administeredAmount;
+        details.doseMl = currentMedicineValue.medicineAmount;
       }
     }
     if (recordType === 'weight') {
       const weightText = weightKg.trim();
       if (weightText) {
         const weight = Number(weightText);
-        if (!Number.isFinite(weight) || weight < 0.3 || weight > 30) {
-          setError('體重請輸入 0.3–30 kg。');
-          return;
-        }
+        if (!Number.isFinite(weight) || weight < 0.3 || weight > 30) return;
         details.weightKg = weight;
       }
     }
 
+    return { type: recordType, occurredAt, details, status: estimatedSleep ? 'draft' : undefined };
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!activeType || saving) return;
+    const now = Date.now();
+    const valid = event.currentTarget.checkValidity() && buildRecord(activeType, now);
+    const draft = draftInput(activeType, {
+      date, time, note,
+      ...(hasInterval && { start: recordStart.time, duration: recordStart.durationMinutes }),
+      ...(isFeed && { method, side, pouredMl, topUpMl, leftoverMl }),
+      ...(activeType === 'nappy' && { nappyType, stoolColour }),
+      ...(activeType === 'temperature' && { temperature, measurementSite }),
+      ...(activeType === 'medicine' && {
+        medicineName, medicineConcentrationAmount, medicineConcentrationUnit,
+        medicineConcentrationPerAmount, medicineConcentrationPerUnit, medicineAmount, medicineAmountUnit,
+      }),
+      ...(activeType === 'weight' && { weightKg }),
+    }, now);
     setSaving(true);
     setError('');
     try {
-      const input: NewRecordInput = { type: recordType, occurredAt, details };
-      if (estimatedSleep) input.status = 'draft';
-      if (editingRecord) {
-        await onUpdate(editingRecord.id, input);
-      } else {
-        await onSave(input);
-      }
+      await onSave(valid || draft, editingRecord ?? undefined, draft);
       resetAndClose();
     } catch {
-      setError(editingRecord ? '未能更新紀錄，請檢查網絡後再試。' : '未能儲存紀錄，請檢查網絡後再試。');
+      setError('未能儲存本機草稿，請檢查瀏覽器儲存空間。');
       setSaving(false);
     }
   };
@@ -459,11 +430,11 @@ export function QuickAddSheet({
             ))}
           </div>
         ) : (
-          <form className="record-form" onSubmit={submit}>
+          <form noValidate className="record-form" onSubmit={submit}>
             <div className={hasInterval ? 'record-date-time record-interval' : 'record-date-time'}>
               <label className="field">
                 <span>{hasInterval ? t('結束日期') : t('日期')}</span>
-                <input type="date" min="2020-01-01" max={activeType === 'sleep' ? undefined : dateInputValue()} value={date} onChange={(event) => {
+                <input type="date" value={date} onChange={(event) => {
                   setDate(event.target.value);
                   if (hasInterval) setRecordStart(({ time: startTime }) => ({ time: startTime }));
                 }} required />
@@ -558,7 +529,7 @@ export function QuickAddSheet({
                     onSelect={(option) => setStoolColour(String(option.value))}
                     onDelete={onDeleteQuickOption}
                   >
-                    <label className="field record-text-field"><span>{t('便便顏色')}</span><input value={stoolColour} onChange={(event) => setStoolColour(event.target.value)} maxLength={80} placeholder={t('例如 黃色、綠色')} /></label>
+                    <label className="field record-text-field"><span>{t('便便顏色')}</span><input value={stoolColour} onChange={(event) => setStoolColour(event.target.value)} placeholder={t('例如 黃色、綠色')} /></label>
                   </RememberedField>
                 )}
               </>
@@ -615,7 +586,7 @@ export function QuickAddSheet({
                   onDelete={onDeleteQuickOption}
                 >
                   <div className="medicine-fields">
-                    <label className="field record-text-field"><span>{t('藥物名稱')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} maxLength={120} placeholder={t('依藥物標籤填寫')} /></label>
+                    <label className="field record-text-field"><span>{t('藥物名稱')}</span><input value={medicineName} onChange={(event) => setMedicineName(event.target.value)} placeholder={t('依藥物標籤填寫')} /></label>
                     <fieldset className="medicine-field-group">
                       <legend>{t('濃度')}</legend>
                       <p>{t('照藥物標籤填寫，例如：120 mg / 5 mL')}</p>
@@ -675,9 +646,10 @@ export function QuickAddSheet({
               onSelect={(option) => setNote(String(option.value))}
               onDelete={onDeleteQuickOption}
             >
-              <label className="field record-note"><span>{activeType === 'note' ? t('內容') : t('備註')}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={1} maxLength={1000} placeholder={t('記低其他觀察…')} /></label>
+              <label className="field record-note"><span>{activeType === 'note' ? t('內容') : t('備註')}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={1} placeholder={t('記低其他觀察…')} /></label>
             </RememberedField>
 
+            {editingRecord && readDraft(editingRecord) && <p className="inline-warning">{t('已儲存草稿。核對資料後再儲存，就會更新紀錄。')}</p>}
             {error && <div className="form-error" role="alert">{t(error)}</div>}
             <button className="primary-button save-record" disabled={saving}>{saving ? t('儲存中…') : isEditing ? t('儲存修改') : t('儲存紀錄')}</button>
           </form>

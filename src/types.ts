@@ -79,6 +79,8 @@ export interface BabyProfile {
 
 export interface BabyRecord {
   id: string;
+  /** Only set on a device draft, never sent to Firebase. */
+  localDraft?: boolean;
   type: RecordType;
   occurredAt: number;
   createdAt: number;

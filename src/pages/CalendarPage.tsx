@@ -1,3 +1,5 @@
+import { useDrafts } from '../hooks/useDeviceDrafts';
+import { DeviceDraftList } from '../components/DeviceDraftList';
 import { useLanguage } from '../i18n/LanguageProvider';
 import { LocalizedError, localizeContent, translateError, type Language, type Translate } from '../i18n/locale';
 import scheduleEnglish from '../i18n/schedule.en.json';
@@ -149,7 +151,49 @@ export function CalendarPage({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editingScheduleId, setEditingScheduleId] = useState<string | null>(null);
   const editingSchedule = schedule.find((item) => item.id === editingScheduleId);
+  const drafts = useDrafts();
   const [editingTask, setEditingTask] = useState<FamilyTask | 'new' | null>(null);
+  const [newTaskDraftId, setNewTaskDraftId] = useState<string | null>(null);
+  const taskId = editingTask && editingTask !== 'new' ? editingTask.id : undefined;
+  const taskDraftId = taskId ? 'task-' + taskId : newTaskDraftId;
+  const taskDraft = drafts.items.find(item => item.kind === 'task' && item.id === taskDraftId);
+  const scheduleDraft = drafts.items.find(item => item.kind === 'schedule' && item.id === 'schedule-' + editingScheduleId);
+  const closeTask = () => { setEditingTask(null); setNewTaskDraftId(null); };
+
+  const saveTask = async (input: FamilyTaskInput) => {
+    if (!input.title.trim() || input.title.length > 120 || (input.notes?.length ?? 0) > 600
+      || (input.location?.length ?? 0) > 100 || (input.dueTime && !input.dueDate) || (input.dueDate && input.dueDate.length !== 10)) {
+      await drafts.put({ kind: 'task', id: taskDraftId ?? 'new-' + crypto.randomUUID(), value: input });
+      return;
+    }
+    try {
+      if (taskId) await onUpdateFamilyTask(taskId, input);
+      else await onAddFamilyTask(input);
+    } catch {
+      await drafts.put({ kind: 'task', id: taskDraftId ?? 'new-' + crypto.randomUUID(), value: input });
+      return;
+    }
+    if (taskDraft) await drafts.discard(taskDraft.id);
+  };
+
+  const saveSchedule = async (input: ScheduleItemStateInput) => {
+    if (!editingSchedule) return;
+    const id = editingSchedule.id;
+    if ((input.location?.length ?? 0) > 100 || (input.notes?.length ?? 0) > 600
+      || (!input.appointmentDate && (input.status === 'booked' || input.appointmentTime))
+      || (input.appointmentDate && (input.appointmentDate.length !== 10 || input.status === 'not-applicable' || input.status === 'pending'))
+      || (input.status === 'not-applicable' && input.location)) {
+      await drafts.put({ kind: 'schedule', id: 'schedule-' + id, value: input });
+      return;
+    }
+    try {
+      await onSaveScheduleItemState(id, input);
+    } catch {
+      await drafts.put({ kind: 'schedule', id: 'schedule-' + id, value: input });
+      return;
+    }
+    if (scheduleDraft) await drafts.discard(scheduleDraft.id);
+  };
   const [taskActionId, setTaskActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
 
@@ -237,8 +281,21 @@ export function CalendarPage({
           <h1>{t('健康日程')}</h1>
           <p>{t('將英格蘭初生 BB 嘅常規檢查、疫苗同屋企安排放埋一齊；實際預約仍以 NHS／GP 通知為準。')}</p>
         </div>
-        <span className="calendar-sync-note"><Icon name="shield" size={16} />{t('已同步私人家庭空間')}</span>
+        <span className="calendar-sync-note"><Icon name="shield" size={16} />{t('私人家庭空間')}</span>
       </header>
+
+      <DeviceDraftList items={drafts.items.flatMap(draft => {
+        if (draft.kind === 'schedule') {
+          const item = schedule.find(entry => 'schedule-' + entry.id === draft.id);
+          return item ? [{ id: draft.id, label: item.title, open: () => setEditingScheduleId(item.id) }] : [];
+        }
+        if (draft.kind !== 'task') return [];
+        const task = familyTasks.find(entry => 'task-' + entry.id === draft.id);
+        return [{ id: draft.id, label: (draft.value.title || draft.value.notes || t('家庭待辦')).slice(0, 60), open: () => {
+          if (!task) setNewTaskDraftId(draft.id);
+          setEditingTask(task || 'new');
+        } }];
+      })} />
 
       {!dateOfBirth ? (
         <div className="large-empty calendar-empty">
@@ -345,40 +402,41 @@ export function CalendarPage({
             <div className="calendar-disclaimer"><Icon name="shield" size={17} /><span><strong>{t('參考日期唔等於預約。')}</strong> {t('等 GP、midwife 或 health visitor 通知後，請填返實際日期；BB 身體不適時唔好等下一個日程，應聯絡 NHS 111／GP，緊急情況打 999。')}</span></div>
           </section>
 
-          <section className="family-tasks-card">
-            <div className="section-heading health-section-heading">
-              <div><p className="eyebrow">SHARED FAMILY TO-DOS</p><h2>{t('家庭待辦')}</h2></div>
-              <button className="secondary-button family-add-task" onClick={() => setEditingTask('new')}><Icon name="plus" size={17} />{t('新增')}</button>
-            </div>
-            <p className="family-task-intro">{t('記低登記出生、覆診要問嘅問題、帶 Red Book 等私人安排；兩個家庭帳戶都會睇到更新。')}</p>
-            {actionError && <div className="form-error" role="alert">{t(actionError)}</div>}
-            {sortedTasks.length === 0 ? (
-              <div className="family-task-empty"><span><Icon name="check" /></span><strong>{t('未有家庭待辦')}</strong><p>{t('加低下一次要做嘅事，屋企人就唔使靠記憶。')}</p><button className="text-button" onClick={() => setEditingTask('new')}>{t('新增第一項')}</button></div>
-            ) : (
-              <div className="family-task-list">
-                {sortedTasks.map((task) => (
-                  <article key={task.id} className={task.completed ? 'completed' : ''}>
-                    <button className="family-task-check" onClick={() => toggleTask(task)} disabled={taskActionId === task.id} aria-label={t(task.completed ? '標記未完成：{0}' : '標記完成：{0}', taskTitle(task))} aria-pressed={task.completed}><Icon name="check" size={16} /></button>
-                    <button className="family-task-copy" onClick={() => setEditingTask(task)}>
-                      <strong>{taskTitle(task)}</strong>
-                      <span>{task.dueDate ? `${formatCalendarDate(parseIsoDate(task.dueDate), language)}${task.dueTime ? ` | ${task.dueTime}` : ''}` : t('未設定日期')}{task.location ? ` | ${task.location}` : ''}</span>
-                      {task.notes && <small>{task.notes}</small>}
-                    </button>
-                    <button className="icon-button family-task-edit" onClick={() => setEditingTask(task)} aria-label={t('修改：{0}', taskTitle(task))}><Icon name="edit" size={17} /></button>
-                    <button className="icon-button family-task-delete" onClick={() => deleteTask(task)} disabled={taskActionId === task.id} aria-label={t('刪除：{0}', taskTitle(task))}><Icon name="trash" size={17} /></button>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
         </>
       )}
 
-      {editingSchedule && dateOfBirth && (
-        <ScheduleEditor item={editingSchedule} state={stateFor(editingSchedule, scheduleItemStates)} referenceLabel={referenceDateLabel(editingSchedule, dateOfBirth, language, t)} onClose={() => setEditingScheduleId(null)} onSave={(input) => onSaveScheduleItemState(editingSchedule.id, input)} />
+      <section className="family-tasks-card">
+        <div className="section-heading health-section-heading">
+          <div><p className="eyebrow">SHARED FAMILY TO-DOS</p><h2>{t('家庭待辦')}</h2></div>
+          <button className="secondary-button family-add-task" onClick={() => setEditingTask('new')}><Icon name="plus" size={17} />{t('新增')}</button>
+        </div>
+        <p className="family-task-intro">{t('記低登記出生、覆診要問嘅問題、帶 Red Book 等私人安排；兩個家庭帳戶都會睇到更新。')}</p>
+        {actionError && <div className="form-error" role="alert">{t(actionError)}</div>}
+        {sortedTasks.length === 0 ? (
+          <div className="family-task-empty"><span><Icon name="check" /></span><strong>{t('未有家庭待辦')}</strong><p>{t('加低下一次要做嘅事，屋企人就唔使靠記憶。')}</p><button className="text-button" onClick={() => setEditingTask('new')}>{t('新增第一項')}</button></div>
+        ) : (
+          <div className="family-task-list">
+            {sortedTasks.map((task) => (
+              <article key={task.id} className={task.completed ? 'completed' : ''}>
+                <button className="family-task-check" onClick={() => toggleTask(task)} disabled={taskActionId === task.id} aria-label={t(task.completed ? '標記未完成：{0}' : '標記完成：{0}', taskTitle(task))} aria-pressed={task.completed}><Icon name="check" size={16} /></button>
+                <button className="family-task-copy" onClick={() => setEditingTask(task)}>
+                  <strong>{taskTitle(task)}</strong>
+                  <span>{task.dueDate ? `${formatCalendarDate(parseIsoDate(task.dueDate), language)}${task.dueTime ? ` | ${task.dueTime}` : ''}` : t('未設定日期')}{task.location ? ` | ${task.location}` : ''}</span>
+                  {task.notes && <small>{task.notes}</small>}
+                </button>
+                <button className="icon-button family-task-edit" onClick={() => setEditingTask(task)} aria-label={t('修改：{0}', taskTitle(task))}><Icon name="edit" size={17} /></button>
+                <button className="icon-button family-task-delete" onClick={() => deleteTask(task)} disabled={taskActionId === task.id} aria-label={t('刪除：{0}', taskTitle(task))}><Icon name="trash" size={17} /></button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {editingSchedule && (
+        <ScheduleEditor item={editingSchedule} state={scheduleDraft?.kind === 'schedule' ? scheduleDraft.value : stateFor(editingSchedule, scheduleItemStates)} referenceLabel={dateOfBirth ? referenceDateLabel(editingSchedule, dateOfBirth, language, t) : '—'} onClose={() => setEditingScheduleId(null)} onSave={saveSchedule} />
       )}
       {editingTask && (
-        <TaskEditor task={editingTask === 'new' ? null : editingTask} currentUserLabel={currentUser.email?.split('@')[0] || t('家庭成員')} onClose={() => setEditingTask(null)} onSave={(input) => editingTask === 'new' ? onAddFamilyTask(input) : onUpdateFamilyTask(editingTask.id, input)} />
+        <TaskEditor task={taskDraft?.kind === 'task' ? taskDraft.value : editingTask === 'new' ? null : editingTask} currentUserLabel={currentUser.email?.split('@')[0] || t('家庭成員')} onClose={closeTask} onSave={saveTask} />
       )}
     </div>
   );
@@ -386,7 +444,7 @@ export function CalendarPage({
 
 interface ScheduleEditorProps {
   item: HealthScheduleDefinition;
-  state?: ScheduleItemState;
+  state?: ScheduleItemStateInput;
   referenceLabel: string;
   onClose: () => void;
   onSave: (input: ScheduleItemStateInput) => Promise<void>;
@@ -405,14 +463,10 @@ function ScheduleEditor({ item, state, referenceLabel, onClose, onSave }: Schedu
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (status === 'booked' && !appointmentDate) {
-      setError('已預約項目需要填實際日期。');
-      return;
-    }
     setSaving(true);
     setError('');
     try {
-      await onSave({ status, appointmentDate: appointmentDate || undefined, appointmentTime: appointmentDate && appointmentTime ? appointmentTime : undefined, location: location.trim() || undefined, notes: notes.trim() || undefined });
+      await onSave({ status, appointmentDate: appointmentDate || undefined, appointmentTime: appointmentTime || undefined, location: location.trim() || undefined, notes: notes.trim() || undefined });
       onClose();
     } catch (saveError) {
       setError(saveError instanceof LocalizedError ? saveError : saveError instanceof Error ? saveError.message : '未能儲存安排，請再試。');
@@ -426,16 +480,16 @@ function ScheduleEditor({ item, state, referenceLabel, onClose, onSave }: Schedu
       <section className="health-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="schedule-editor-title">
         <div className="sheet-handle" />
         <header className="health-editor-header"><div><p className="eyebrow">HEALTH SCHEDULE</p><h2 id="schedule-editor-title">{item.title}</h2><p>{t('官方參考：{0}（{1}）', item.displayTiming, referenceLabel)}</p></div><button className="icon-button" onClick={onClose} aria-label={t('關閉')}><Icon name="close" /></button></header>
-        <form className="health-editor-form" onSubmit={submit}>
+        <form noValidate className="health-editor-form" onSubmit={submit}>
           <fieldset className="choice-group"><legend>{t('目前狀態')}</legend><div className="health-status-options">
-            {(['pending', 'booked', 'completed', ...(item.audience === 'conditional' ? ['not-applicable'] : [])] as ScheduleItemStatus[]).map((value) => <button type="button" key={value} className={status === value ? 'selected' : ''} onClick={() => { setStatus(value); if (value === 'pending' || value === 'not-applicable') { setAppointmentDate(''); setAppointmentTime(''); } }} aria-pressed={status === value}>{t(statusLabels[value])}</button>)}
+            {(['pending', 'booked', 'completed', ...(item.audience === 'conditional' ? ['not-applicable'] : [])] as ScheduleItemStatus[]).map((value) => <button type="button" key={value} className={status === value ? 'selected' : ''} onClick={() => setStatus(value)} aria-pressed={status === value}>{t(statusLabels[value])}</button>)}
           </div></fieldset>
           <div className="form-row two-columns health-date-fields">
             <label className="field">{t('實際日期')}<input type="date" value={appointmentDate} onChange={(event) => { setAppointmentDate(event.target.value); if (event.target.value && status === 'pending') setStatus('booked'); }} /></label>
-            <StepInput type="time" label={t('時間（可留空）')} value={appointmentTime} onChange={setAppointmentTime} disabled={!appointmentDate} />
+            <StepInput type="time" label={t('時間（可留空）')} value={appointmentTime} onChange={setAppointmentTime} />
           </div>
-          <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={100} placeholder={t('例如：GP surgery／醫院')} /></label>
-          <label className="field">{t('家庭備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={600} placeholder={t('例如：要帶 Red Book、想問醫生嘅問題')} /></label>
+          <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder={t('例如：GP surgery／醫院')} /></label>
+          <label className="field">{t('家庭備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={t('例如：要帶 Red Book、想問醫生嘅問題')} /></label>
           {error && <div className="form-error" role="alert">{translateError(t, error)}</div>}
           <div className="health-editor-actions"><button type="button" className="secondary-button" onClick={onClose} disabled={saving}>{t('取消')}</button><button className="primary-button" disabled={saving}>{saving ? t('儲存中…') : t('儲存安排')}</button></div>
         </form>
@@ -445,7 +499,7 @@ function ScheduleEditor({ item, state, referenceLabel, onClose, onSave }: Schedu
 }
 
 interface TaskEditorProps {
-  task: FamilyTask | null;
+  task: FamilyTaskInput | null;
   currentUserLabel: string;
   onClose: () => void;
   onSave: (input: FamilyTaskInput) => Promise<unknown>;
@@ -464,14 +518,10 @@ function TaskEditor({ task, currentUserLabel, onClose, onSave }: TaskEditorProps
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) {
-      setError('請填待辦名稱。');
-      return;
-    }
     setSaving(true);
     setError('');
     try {
-      await onSave({ title: title.trim(), dueDate: dueDate || undefined, dueTime: dueDate && dueTime ? dueTime : undefined, location: location.trim() || undefined, notes: notes.trim() || undefined });
+      await onSave({ title: title.trim(), dueDate: dueDate || undefined, dueTime: dueTime || undefined, location: location.trim() || undefined, notes: notes.trim() || undefined });
       onClose();
     } catch (saveError) {
       setError(saveError instanceof LocalizedError ? saveError : saveError instanceof Error ? saveError.message : '未能儲存待辦，請再試。');
@@ -484,15 +534,15 @@ function TaskEditor({ task, currentUserLabel, onClose, onSave }: TaskEditorProps
     <div className="modal-backdrop health-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="health-editor-sheet compact" role="dialog" aria-modal="true" aria-labelledby="task-editor-title">
         <div className="sheet-handle" />
-        <header className="health-editor-header"><div><p className="eyebrow">FAMILY TO-DO</p><h2 id="task-editor-title">{task ? t('修改家庭待辦') : t('新增家庭待辦')}</h2><p>{t('儲存後會同步俾家庭成員；今次由 {0} 更新。', currentUserLabel)}</p></div><button className="icon-button" onClick={onClose} aria-label={t('關閉')}><Icon name="close" /></button></header>
-        <form className="health-editor-form" onSubmit={submit}>
-          <label className="field">{t('待辦名稱')}<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder={t('例如：登記出生／帶 Red Book')} /></label>
+        <header className="health-editor-header"><div><p className="eyebrow">FAMILY TO-DO</p><h2 id="task-editor-title">{task ? t('修改家庭待辦') : t('新增家庭待辦')}</h2><p>{t('資料齊全後會同步俾家庭成員；今次由 {0} 更新。', currentUserLabel)}</p></div><button className="icon-button" onClick={onClose} aria-label={t('關閉')}><Icon name="close" /></button></header>
+        <form noValidate className="health-editor-form" onSubmit={submit}>
+          <label className="field">{t('待辦名稱')}<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t('例如：登記出生／帶 Red Book')} /></label>
           <div className="form-row two-columns health-date-fields">
             <label className="field">{t('日期（可留空）')}<input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
-            <StepInput type="time" label={t('時間（可留空）')} value={dueTime} onChange={setDueTime} disabled={!dueDate} />
+            <StepInput type="time" label={t('時間（可留空）')} value={dueTime} onChange={setDueTime} />
           </div>
-          <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} maxLength={100} placeholder={t('例如：Register Office／GP surgery')} /></label>
-          <label className="field">{t('備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={600} /></label>
+          <label className="field">{t('地點（可留空）')}<input value={location} onChange={(event) => setLocation(event.target.value)} placeholder={t('例如：Register Office／GP surgery')} /></label>
+          <label className="field">{t('備註（可留空）')}<textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
           {error && <div className="form-error" role="alert">{translateError(t, error)}</div>}
           <div className="health-editor-actions"><button type="button" className="secondary-button" onClick={onClose} disabled={saving}>{t('取消')}</button><button className="primary-button" disabled={saving}>{saving ? t('儲存中…') : task ? t('儲存修改') : t('新增待辦')}</button></div>
         </form>

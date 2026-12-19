@@ -1,5 +1,6 @@
 import type { BabyRecord } from '../types';
 import { dateInputValue } from './date';
+import { readDraft } from './recordDraft';
 
 type Details = BabyRecord['details'];
 
@@ -83,7 +84,7 @@ function nextBucket(date: string, grouping: Exclude<FeedGrouping, 'meal'>) {
 
 export function getFeedMeals(records: BabyRecord[]): FeedMeal[] {
   return records
-    .filter((record) => record.type === 'feed' && Number.isFinite(new Date(record.occurredAt).getTime()))
+    .filter((record) => record.type === 'feed' && !readDraft(record) && Number.isFinite(new Date(record.occurredAt).getTime()))
     .map((record) => {
       const amountMl = record.details?.amountMl;
       const minutes = record.details?.durationMinutes;

@@ -34,6 +34,12 @@ http://127.0.0.1:5173/?demo=1
 
 示範模式只會在 Vite development build 啟用；正式 GitHub Pages build 不會接受 `?demo=1` 繞過登入。
 
+## 先儲存，再修改
+
+日常紀錄可以留空或輸入超出範圍嘅資料。未能轉成正常紀錄嘅欄位會以原文放入草稿，喺「紀錄」撳編輯就可以繼續。呢類草稿唔會用嚟計算統計、奶量走勢或者建立常用選項。已開始嘅預計睡眠照舊會喺結束時間過後自動完成。
+
+雲端草稿沿用現有 Firebase 紀錄權限，將表單內容存入草稿備註。超出備註上限嘅草稿、未完成嘅 BB 資料、日程、待辦、相片同未能同步嘅表單會標示為「本機草稿」。呢啲草稿保存在同一瀏覽器嘅 IndexedDB，按登入帳戶分開顯示。相片草稿會保留原檔。登出後仍會保留，清除網站資料就會刪除。修正後請再撳儲存，同步成功就會移除本機草稿。示範模式只用記憶體，重新整理會重設。
+
 ## Firebase
 
 App 已連接現有 Firebase project `elegant-moment-284814`，私人資料固定寫入 `/kayla`，不會觸碰 pronunciation 使用的 `/e`。相片檔案使用私人 Firebase Storage bucket `elegant-moment-284814.firebasestorage.app`；Realtime Database 只保存相片 metadata 同 Storage path，唔保存圖片本身或永久下載網址。
@@ -48,6 +54,7 @@ App 已連接現有 Firebase project `elegant-moment-284814`，私人資料固�
 
 ```powershell
 npm run typecheck
+npm run test:drafts
 npm run validate:guides
 npm run build
 npm audit

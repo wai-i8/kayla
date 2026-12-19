@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { DEFAULT_LANGUAGE, translator, type Language } from '../i18n/locale';
 import type { BabyRecord, RecordType } from '../types';
 import { formatTime } from '../lib/date';
+import { readDraft } from '../lib/recordDraft';
 import { milkIntake } from '../lib/feedVolume';
 import {
   calculateStoredMedicineActiveAmount,
@@ -29,6 +30,13 @@ const parentNames = new Map([['laukaiwai19', '爸爸'], ['myymon129', '媽咪']]
 export function recordTitle(record: BabyRecord, language: Language = DEFAULT_LANGUAGE, now = Date.now()) {
   const t = translator(language);
   const details = record.details || {};
+  const fields = readDraft(record);
+  if (fields) {
+    const interval = fields.start ? [fields.start, fields.time || '—'].join(' – ') : '';
+    const summary = interval || fields.medicineName || (fields.temperature && fields.temperature + ' °C')
+      || (fields.weightKg && fields.weightKg + ' kg') || (fields.pouredMl && fields.pouredMl + ' mL');
+    return summary || t('待核對');
+  }
   if (record.type === 'feed') {
     const method = details.method === 'breast'
       ? '母乳'
@@ -122,9 +130,10 @@ export function RecordCard({ record, now, compact, onFinishFeed, onEdit, onDelet
   const author = record.createdByLabel || '家庭成員';
   const parentName = parentNames.get(author.trim().toLowerCase());
   const draft = isRecordDraft(record, now);
+  const fields = readDraft(record);
   const feeding = isFeedStartDraft(record);
   const estimatedEnd = estimatedSleepEndAt(record);
-  const displayedTime = formatTime(estimatedEnd ?? record.occurredAt);
+  const displayedTime = fields ? fields.time || '—' : formatTime(estimatedEnd ?? record.occurredAt);
   const medicineConcentration = record.type === 'medicine'
     ? formatMedicineConcentration(details, language)
     : '';
@@ -153,13 +162,14 @@ export function RecordCard({ record, now, compact, onFinishFeed, onEdit, onDelet
           <strong>{recordTitle(record, language, now)}</strong>
           {feeding && onFinishFeed
             ? <FinishFeedButton onFinish={() => onFinishFeed(record.id)} />
-            : draft && estimatedEnd === undefined && <span className="record-draft-badge">{t('待補資料')}</span>}
+            : draft && estimatedEnd === undefined && <span className="record-draft-badge">{t(record.localDraft ? '本機草稿' : fields ? '草稿' : '待補資料')}</span>}
         </div>
         {!compact && medicineDetail && <p>{medicineDetail}</p>}
         {!compact && record.type === 'nappy' && details.stoolColour && (
           <p>{t('便便顏色：{0}', demo ? t(details.stoolColour) : details.stoolColour)}</p>
         )}
-        {!compact && record.type !== 'note' && details.note && <p>{demo ? t(details.note) : details.note}</p>}
+        {!compact && fields?.note && <p>{fields.note}</p>}
+        {!compact && !fields && record.type !== 'note' && details.note && <p>{demo ? t(details.note) : details.note}</p>}
         {!compact && <small>{parentName ? t('由{0}記錄', t(parentName)) : t('由 {0} 記錄', demo || author === '家庭成員' ? t(author) : author)}</small>}
       </div>
       {(onEdit || onDelete) && (

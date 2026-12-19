@@ -5,6 +5,7 @@ import type {
   QuickOptionValue,
 } from '../types';
 import { formatMedicineConcentration } from './medicine';
+import { readDraft } from './recordDraft';
 
 export const quickOptionFields: QuickOptionField[] = [
   'feedDurationMinutes',
@@ -68,6 +69,7 @@ function noteField(type: NewRecordInput['type']): QuickOptionField {
 }
 
 export function quickOptionEntries(input: NewRecordInput): Array<{ field: QuickOptionField; value: QuickOptionValue }> {
+  if (readDraft(input)) return [];
   const entries: Array<{ field: QuickOptionField; value: QuickOptionValue }> = [];
   const { details } = input;
 

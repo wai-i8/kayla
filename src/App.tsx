@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useRef, useState, type ChangeEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { DraftContext, useDeviceDrafts } from './hooks/useDeviceDrafts';
+import { quickFeedInput, readDraft } from './lib/recordDraft';
 import { useLanguage } from './i18n/LanguageProvider';
 import { useAuth } from './hooks/useAuth';
 import { useKaylaData } from './hooks/useKaylaData';
@@ -6,7 +8,7 @@ import { useKaylaPhotos } from './hooks/useKaylaPhotos';
 import { useOwnerRole } from './hooks/useOwnerRole';
 import { isFeedStartDraft } from './lib/records';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
-import type { BabyRecord, RecordFilter, RecordType, ViewKey } from './types';
+import type { BabyRecord, NewRecordInput, RecordFilter, RecordType, ViewKey } from './types';
 import { LoginScreen } from './components/LoginScreen';
 import { BottomNavigation, SideNavigation } from './components/Navigation';
 import { QuickAddSheet } from './components/QuickAddSheet';
@@ -26,6 +28,13 @@ export default function App() {
   const [theme, setTheme] = useState(getTheme);
   const authState = useAuth();
   const data = useKaylaData(authState.user);
+  const drafts = useDeviceDrafts(authState.user);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const album = useKaylaPhotos(authState.user);
   const isOwner = useOwnerRole(authState.user, authState.isDemo);
   const previewParams = new URLSearchParams(window.location.search);
@@ -98,16 +107,44 @@ export default function App() {
   }
 
   if (!authState.user) return <LoginScreen onLogin={authState.login} />;
-  const pendingFeed = data.records.find((record) => (
+  const localRecords = drafts.items.flatMap(d => d.kind === 'record' ? [d.value] : []);
+  const records = localRecords.length
+    ? [...localRecords, ...data.records.filter(record => !localRecords.some(d => d.id === record.id))]
+    : data.records;
+  const pendingFeed = records.find((record) => (
     isFeedStartDraft(record) && (isOwner || record.createdBy === authState.user?.uid)
   ));
-  const startFeed = (amountMl?: number) => data.addRecord({
-    type: 'feed', occurredAt: Date.now(), feedStarted: true, status: 'draft',
-    details: { method: 'formula', amountMl },
-  });
+  const user = authState.user;
+  const saveRecord = async (input: NewRecordInput, existing?: BabyRecord, fallback = input) => {
+    const draft = readDraft(input);
+    const keepLocal = async () => {
+      const id = existing?.id ?? 'local-' + crypto.randomUUID();
+      const value = {
+        ...fallback, id, localDraft: true, createdAt: existing?.createdAt ?? Date.now(),
+        createdBy: existing?.createdBy ?? user.uid, createdByLabel: existing?.createdByLabel ?? user.email?.split('@')[0],
+        updatedAt: Date.now(),
+      };
+      await drafts.put({ kind: 'record', id: 'record-' + id, value });
+      setNotice('草稿只儲存喺呢部裝置，未同步。');
+    };
+    if (draft && (input.details.note?.length ?? 0) > 1000) return keepLocal();
+    try {
+      if (!existing || existing.id.startsWith('local-')) await data.addRecord(input);
+      else await data.updateRecord(existing.id, input);
+    } catch (error) {
+      if (!input.feedStarted) return keepLocal();
+      throw error;
+    }
+    if (existing?.localDraft) await drafts.discard('record-' + existing.id);
+    if (draft) setNotice('已儲存草稿，可以喺「紀錄」再修改。');
+  };
+  const startFeed = (amount: string) => saveRecord(quickFeedInput(amount, Date.now()));
+  const deleteRecord = (id: string) => localRecords.some(d => d.id === id)
+    ? drafts.discard('record-' + id) : data.deleteRecord(id);
 
   return (
     <div className="app-shell">
+      {notice && <div className="draft-toast" role="status">{t(notice)}</div>}
       <SideNavigation active={view} onChange={changeView} onAdd={openQuickAdd} />
       <div className="app-content">
         <header className="desktop-topbar">
@@ -119,35 +156,38 @@ export default function App() {
         </header>
         {view !== 'today' && <div className="mobile-language-bar"><LanguageSwitch /></div>}
 
+        {drafts.failed && <div className="global-error" role="alert">{t('未能讀取本機草稿，請檢查瀏覽器儲存空間。')}</div>}
         {data.error && <div className="global-error" role="alert"><Icon name="alert" />{t(data.error)}</div>}
 
         <main className="main-content">
-          {data.loading ? (
-            <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
-          ) : (
-            <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
-              {view === 'today' && <TodayPage profile={data.profile} records={data.records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
-              {view === 'records' && <RecordsPage records={data.records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onFinishFeed={data.finishFeed} onEdit={openEditRecord} onDelete={data.deleteRecord} />}
-              {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
-              {view === 'calendar' && (
-                <CalendarPage
-                  profile={data.profile}
-                  scheduleItemStates={data.scheduleItemStates}
-                  familyTasks={data.familyTasks}
-                  currentUser={authState.user}
-                  onOpenSettings={() => changeView('settings')}
-                  onSaveScheduleItemState={data.saveScheduleItemState}
-                  onAddFamilyTask={data.addFamilyTask}
-                  onUpdateFamilyTask={data.updateFamilyTask}
-                  onToggleFamilyTask={data.toggleFamilyTask}
-                  onDeleteFamilyTask={data.deleteFamilyTask}
-                />
-              )}
-              {view === 'photos' && <PhotosPage photos={album.photos} loading={album.loading} error={album.error} onAdd={album.addPhoto} onDelete={album.deletePhoto} onUpdate={album.updatePhoto} initialFile={cameraFile} onInitialFileConsumed={consumeCameraFile} />}
-              {view === 'profile' && <BabyProfilePage profile={data.profile} onBack={() => changeView('today')} />}
-              {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} theme={theme} onThemeChange={changeTheme} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
-            </Suspense>
-          )}
+          <DraftContext.Provider value={drafts}>
+            {data.loading || drafts.loading ? (
+              <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
+            ) : (
+              <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
+                {view === 'today' && <TodayPage profile={data.profile} records={records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
+                {view === 'records' && <RecordsPage records={records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onFinishFeed={data.finishFeed} onEdit={openEditRecord} onDelete={deleteRecord} />}
+                {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
+                {view === 'calendar' && (
+                  <CalendarPage
+                    profile={data.profile}
+                    scheduleItemStates={data.scheduleItemStates}
+                    familyTasks={data.familyTasks}
+                    currentUser={authState.user}
+                    onOpenSettings={() => changeView('settings')}
+                    onSaveScheduleItemState={data.saveScheduleItemState}
+                    onAddFamilyTask={data.addFamilyTask}
+                    onUpdateFamilyTask={data.updateFamilyTask}
+                    onToggleFamilyTask={data.toggleFamilyTask}
+                    onDeleteFamilyTask={data.deleteFamilyTask}
+                  />
+                )}
+                {view === 'photos' && <PhotosPage photos={album.photos} loading={album.loading} error={album.error} onAdd={album.addPhoto} onDelete={album.deletePhoto} onUpdate={album.updatePhoto} initialFile={cameraFile} onInitialFileConsumed={consumeCameraFile} />}
+                {view === 'profile' && <BabyProfilePage profile={data.profile} onBack={() => changeView('today')} />}
+                {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} theme={theme} onThemeChange={changeTheme} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
+              </Suspense>
+            )}
+          </DraftContext.Provider>
         </main>
       </div>
 
@@ -158,8 +198,7 @@ export default function App() {
         editingRecord={quickAdd?.editingRecord}
         quickOptions={data.quickOptions}
         onClose={closeQuickAdd}
-        onSave={data.addRecord}
-        onUpdate={data.updateRecord}
+        onSave={saveRecord}
         onDeleteQuickOption={data.deleteQuickOption}
       />
       <input ref={quickCameraInput} className="sr-only" type="file" accept="image/*" capture="environment" onChange={receiveCameraPhoto} tabIndex={-1} aria-hidden="true" />

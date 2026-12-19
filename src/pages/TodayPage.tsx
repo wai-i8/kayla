@@ -9,6 +9,7 @@ import { getDailyGuideTip } from '../data/guides/dailyTips';
 import type { BabyProfile, BabyRecord, RecordFilter } from '../types';
 import { Icon } from '../components/Icon';
 import { StepInput } from '../components/StepInput';
+import { readDraft } from '../lib/recordDraft';
 import { formatMedicineAdministration } from '../lib/medicine';
 import { formatWeightKg, isFeedStartDraft, isRecordDraft, recordDisplayTime } from '../lib/records';
 import { useSleepClock } from '../hooks/useSleepClock';
@@ -19,7 +20,7 @@ interface TodayPageProps {
   records: BabyRecord[];
   onAdd: () => void;
   onAddNappy: () => void;
-  onStartFeed: (amountMl?: number) => Promise<void>;
+  onStartFeed: (amount: string) => Promise<void>;
   pendingFeed?: BabyRecord;
   onFinishFeed: (recordId: string) => Promise<void>;
   onOpenRecords: (filter: RecordFilter) => void;
@@ -37,7 +38,7 @@ function currentGuideFor(days: number) {
 }
 
 function summariseDay(records: BabyRecord[], now: number) {
-  const ordered = [...records].sort((a, b) => recordDisplayTime(b) - recordDisplayTime(a));
+  const ordered = records.filter(record => !readDraft(record)).sort((a, b) => recordDisplayTime(b) - recordDisplayTime(a));
   const feeds = ordered.filter((record) => record.type === 'feed');
   const nappies = ordered.filter((record) => record.type === 'nappy');
   return {
@@ -132,7 +133,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
         await onFinishFeed(pendingFeed.id);
         setFeedStatus('finished');
       } else {
-        await onStartFeed(feedAmount ? Number(feedAmount) : undefined);
+        await onStartFeed(feedAmount);
         setEditedFeedAmount(null);
         setFeedStatus('started');
       }
@@ -157,7 +158,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
             {nextFeedLabel && <span>{nextFeedLabel}</span>}
           </span>
         )}
-        <form className="stat-actions" onSubmit={(event) => { event.preventDefault(); void toggleFeed(); }}>
+        <form noValidate className="stat-actions" onSubmit={(event) => { event.preventDefault(); void toggleFeed(); }}>
           {pendingFeed ? (
             pendingFeed.details.amountMl !== undefined && <span>{pendingFeed.details.amountMl} mL</span>
           ) : (

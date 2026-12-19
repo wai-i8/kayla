@@ -2,7 +2,6 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { cloneElement, useId } from 'react';
 import type { AriaAttributes, ReactElement } from 'react';
 import type { BabyProfile } from '../types';
-import { dateInputValue } from '../lib/date';
 import { StepInput } from './StepInput';
 
 interface BabyProfileFieldsProps {
@@ -55,11 +54,11 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
   return (
     <>
       <ProfileField label={t('BB 顯示名稱')} value={profile.name}>
-        {onChange && <input value={profile.name} onChange={(event) => onChange('name', event.target.value)} placeholder={t('例如 Kayla')} maxLength={80} required />}
+        {onChange && <input value={profile.name} onChange={(event) => onChange('name', event.target.value)} placeholder={t('例如 Kayla')} required />}
       </ProfileField>
       <div className="form-row two-columns">
         <ProfileField label={t('出生日期')} value={profile.dateOfBirth}>
-          {onChange && <input type="date" max={dateInputValue()} value={profile.dateOfBirth} onChange={(event) => onChange('dateOfBirth', event.target.value)} required />}
+          {onChange && <input type="date" value={profile.dateOfBirth} onChange={(event) => onChange('dateOfBirth', event.target.value)} required />}
         </ProfileField>
         {onChange
           ? <StepInput type="time" label={t('出生時間')} value={profile.timeOfBirth || ''} onChange={(value) => onChange('timeOfBirth', value)} />
@@ -69,10 +68,10 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
         <SectionHeading id={birthHeadingId}>{t('出生資料')}</SectionHeading>
         <div className="form-row two-columns">
           <ProfileField label={t('出生週數')} value={profile.gestationalWeeks}>
-            {onChange && <input type="number" inputMode="numeric" min="20" max="45" value={profile.gestationalWeeks || ''} onChange={(event) => onChange('gestationalWeeks', Number(event.target.value) || undefined)} placeholder="40" />}
+            {onChange && <input type="number" inputMode="numeric" min="20" max="45" value={profile.gestationalWeeks ?? ''} onChange={(event) => onChange('gestationalWeeks', event.target.value === '' ? undefined : event.target.valueAsNumber)} placeholder="40" />}
           </ProfileField>
           <ProfileField label={t('出生體重（kg）')} value={profile.birthWeightKg}>
-            {onChange && <input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={profile.birthWeightKg || ''} onChange={(event) => onChange('birthWeightKg', Number(event.target.value) || undefined)} placeholder="3.28" />}
+            {onChange && <input type="number" inputMode="decimal" min="0.3" max="30" step="0.001" value={profile.birthWeightKg ?? ''} onChange={(event) => onChange('birthWeightKg', event.target.value === '' ? undefined : event.target.valueAsNumber)} placeholder="3.28" />}
           </ProfileField>
           <ProfileField label={t('出生身長（cm）')} value={profile.birthLengthCm}>
             {onChange && <input type="number" inputMode="decimal" min="0.1" step="0.1" value={profile.birthLengthCm ?? ''} onChange={(event) => onChange('birthLengthCm', event.target.value === '' ? undefined : event.target.valueAsNumber)} />}
@@ -84,7 +83,7 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
           <ProfileSelect<(typeof birthPresentations)[number][0]> label={t('分娩時胎位')} value={profile.birthPresentation} options={birthPresentations} onChange={onChange && ((value) => onChange('birthPresentation', value))} />
         </div>
         <ProfileField label={t('出生地點')} value={profile.birthPlace}>
-          {onChange && <input value={profile.birthPlace ?? ''} onChange={(event) => onChange('birthPlace', event.target.value)} placeholder={t('例如醫院名稱')} maxLength={200} />}
+          {onChange && <input value={profile.birthPlace ?? ''} onChange={(event) => onChange('birthPlace', event.target.value)} placeholder={t('例如醫院名稱')} />}
         </ProfileField>
       </section>
       <section className="profile-section" aria-labelledby={careHeadingId}>
@@ -93,17 +92,17 @@ export function BabyProfileFields({ profile, onChange }: BabyProfileFieldsProps)
           <ProfileSelect<(typeof bloodTypes)[number][0]> label={t('BB 血型')} value={profile.bloodType} options={bloodTypes} onChange={onChange && ((value) => onChange('bloodType', value))} />
           <ProfileSelect<(typeof feedingMethods)[number][0]> label={t('主要餵養方式')} value={profile.feedingMethod} options={feedingMethods} emptyLabel={t('未設定')} onChange={onChange && ((value) => onChange('feedingMethod', value ?? ''))} />
           <ProfileField label={t('GP／診所')} value={profile.gpName}>
-            {onChange && <input value={profile.gpName || ''} onChange={(event) => onChange('gpName', event.target.value)} placeholder={t('診所名稱')} maxLength={200} />}
+            {onChange && <input value={profile.gpName || ''} onChange={(event) => onChange('gpName', event.target.value)} placeholder={t('診所名稱')} />}
           </ProfileField>
           <ProfileField label={t('健康訪視員（Health Visitor）')} value={profile.healthVisitor}>
-            {onChange && <input value={profile.healthVisitor ?? ''} onChange={(event) => onChange('healthVisitor', event.target.value)} placeholder={t('姓名或團隊名稱')} maxLength={200} />}
+            {onChange && <input value={profile.healthVisitor ?? ''} onChange={(event) => onChange('healthVisitor', event.target.value)} placeholder={t('姓名或團隊名稱')} />}
           </ProfileField>
         </div>
         <ProfileField label={t('已知敏感／過敏')} value={profile.allergies}>
-          {onChange && <textarea rows={2} value={profile.allergies ?? ''} onChange={(event) => onChange('allergies', event.target.value)} placeholder={t('例如食物、藥物同曾經出現嘅反應')} maxLength={500} />}
+          {onChange && <textarea rows={2} value={profile.allergies ?? ''} onChange={(event) => onChange('allergies', event.target.value)} placeholder={t('例如食物、藥物同曾經出現嘅反應')} />}
         </ProfileField>
         <ProfileField label={t('重要備註')} value={profile.notes}>
-          {onChange && <textarea rows={3} value={profile.notes || ''} onChange={(event) => onChange('notes', event.target.value)} placeholder={t('例如出院時醫護提供嘅個別安排')} maxLength={2000} />}
+          {onChange && <textarea rows={3} value={profile.notes || ''} onChange={(event) => onChange('notes', event.target.value)} placeholder={t('例如出院時醫護提供嘅個別安排')} />}
         </ProfileField>
       </section>
     </>

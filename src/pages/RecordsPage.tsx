@@ -136,7 +136,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
       {deleting && (
         <div className="modal-backdrop delete-backdrop" role="presentation">
           <section ref={deleteDialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-label={t('確認刪除紀錄')}>
-            <span className="confirm-icon"><Icon name="trash" /></span><h2>{t('刪除呢項紀錄？')}</h2><p>{t('刪除後無法復原。如果只係時間或內容錯誤，可以取消後使用編輯。')}</p>
+            <span className="confirm-icon"><Icon name="trash" /></span><h2>{t(deleting.localDraft ? '確定刪除呢份本機草稿？' : '刪除呢項紀錄？')}</h2><p>{t('刪除後無法復原。如果只係時間或內容錯誤，可以取消後使用編輯。')}</p>
             {deleteError && <div className="form-error delete-error" role="alert">{t(deleteError)}</div>}
             <div className="confirm-actions"><button className="secondary-button" onClick={closeDeleteDialog} disabled={deleteBusy}>{t('取消')}</button><button className="danger-button" onClick={confirmDelete} disabled={deleteBusy}>{deleteBusy ? t('刪除中…') : t('確認刪除')}</button></div>
           </section>
