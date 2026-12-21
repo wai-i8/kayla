@@ -1,6 +1,7 @@
 import type { BabyRecord } from '../types';
 import { dateInputValue } from './date';
 import { readDraft } from './recordDraft';
+import { isRecordDraft } from './records';
 
 type Details = BabyRecord['details'];
 
@@ -32,6 +33,23 @@ export function readDetails(type: BabyRecord['type'], details: Details = {}): De
 }
 
 export const earliestFeedDate = '2020-01-01';
+
+export const recentFeedHours = [2, 3, 4] as const;
+const longestFeedWindow = Math.max(...recentFeedHours) * 3_600_000;
+
+export function getRecentFeedTotals(records: BabyRecord[], now: number) {
+  const totals = recentFeedHours.map(hours => ({ hours, amountMl: 0 }));
+  for (const record of records) {
+    const age = now - record.occurredAt;
+    if (record.type !== 'feed' || age < 0 || age > longestFeedWindow || isRecordDraft(record, now)) continue;
+    const amount = record.details.amountMl;
+    if (amount === undefined || !Number.isFinite(amount) || amount < 1 || amount > 1000) continue;
+    for (const total of totals) {
+      if (age <= total.hours * 3_600_000) total.amountMl += amount;
+    }
+  }
+  return totals.map(({ hours, amountMl }) => ({ hours, amountMl: Number(amountMl.toFixed(1)) }));
+}
 
 export type FeedGrouping = 'meal' | 'day' | 'week' | 'month';
 export type FeedPeriod = 'today' | 'yesterday' | '7days' | '30days' | 'thisMonth' | 'all' | 'date' | 'custom';

@@ -12,7 +12,8 @@ import { StepInput } from '../components/StepInput';
 import { readDraft } from '../lib/recordDraft';
 import { formatMedicineAdministration } from '../lib/medicine';
 import { formatWeightKg, isFeedStartDraft, isRecordDraft, recordDisplayTime } from '../lib/records';
-import { useSleepClock } from '../hooks/useSleepClock';
+import { useRecordClock } from '../hooks/useRecordClock';
+import { getRecentFeedTotals } from '../lib/feedVolume';
 import { DailyBabyReminders } from '../components/DailyBabyReminders';
 
 interface TodayPageProps {
@@ -88,7 +89,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const [feedStatus, setFeedStatus] = useState<'idle' | 'saving' | 'started' | 'finished' | 'error'>('idle');
   const [editedFeedAmount, setEditedFeedAmount] = useState<string | null>(null);
   const feedBusy = useRef(false);
-  const now = useSleepClock(records);
+  const now = useRecordClock(records, true);
   const yesterdayStart = startOfUkDay(-1, now);
   const yesterdayDate = dateInputValue(yesterdayStart);
   const todayStart = startOfUkDay(0, now);
@@ -100,6 +101,8 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const today = summariseDay(recordsBetween(todayStart, tomorrowStart), now);
   const yesterday = summariseDay(recordsBetween(yesterdayStart, todayStart), now);
   const latest = summariseDay(records, now);
+  const feedTotals = getRecentFeedTotals(latest.feeds, now);
+  const feedTotalsLabel = feedTotals.map(({ hours, amountMl }) => t('過去 {0} 小時共 {1} mL', hours, amountMl)).join(' · ');
   const lastFeed = latest.feeds.find((feed) => !isFeedStartDraft(feed) && feed.occurredAt <= now);
   const lastFeedLabel = lastFeed ? t('最近 {0}', formatTime(lastFeed.occurredAt)) : t('未有紀錄');
   const nextFeedLabel = lastFeed ? t('下次 {0}', formatTime(lastFeed.occurredAt + 3 * 3_600_000)) : '';
@@ -146,9 +149,17 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
 
   const feedCard = (
     <div className="stat-card feed-stat-card">
-      <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, [lastFeedLabel, nextFeedLabel].join(' ').trim())} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
+      <button type="button" className="stat-top stat-history-link" data-testid="open-records-feed" aria-label={t('查看餵奶紀錄；今日已有 {0} 次；{1}', today.feeds.length, [lastFeedLabel, nextFeedLabel, feedTotalsLabel].filter(Boolean).join(' '))} onClick={() => onOpenRecords({ type: 'feed', date: null })}>
         <span className="record-icon tone-peach"><Icon name="bottle" size={19} /></span>
         <span>{t('餵奶')}</span>
+        <span className="feed-totals" title={feedTotalsLabel}>
+          {feedTotals.map(({ hours, amountMl }) => (
+            <span key={hours}>
+              {hours}h
+              <strong>{amountMl} <small>mL</small></strong>
+            </span>
+          ))}
+        </span>
       </button>
       <div className="stat-count-row">
         <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>

@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
-import { useSleepClock } from '../hooks/useSleepClock';
+import { useRecordClock } from '../hooks/useRecordClock';
 
 interface RecordsPageProps {
   records: BabyRecord[];
@@ -34,7 +34,7 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
 
 export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
-  const now = useSleepClock(records);
+  const now = useRecordClock(records);
   const [showVolume, setShowVolume] = useState(false);
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);

@@ -10,7 +10,7 @@ const { outputFiles } = await build({
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
 const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries,
-  getFeedMeals, buildFeedVolumeSeries }
+  getFeedMeals, getRecentFeedTotals, buildFeedVolumeSeries }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const start = {
@@ -26,6 +26,28 @@ assert.ok(!isRecordDraft(finished));
 assert.ok(!isRecordDraft({ ...finished, status: 'draft' }), 'legacy completed quick feed');
 assert.ok(isRecordDraft({ ...finished, status: 'draft', details: {} }));
 assert.ok(!isRecordDraft(finishFeedRecord({ ...start, details: { method: 'formula' } }, 60_000, 'owner')));
+
+const now = Date.parse('2026-12-02T00:30Z');
+const hour = 3_600_000;
+const feed = (age, amountMl) => ({
+  ...finished, occurredAt: now - age, details: { method: 'formula', amountMl },
+});
+const recent = [
+  feed(0, 40.7), feed(2 * hour, 59.3), feed(3 * hour, 20), feed(4 * hour, 30),
+  feed(4 * hour + 1, 12), feed(-1, 10), feed(hour, undefined),
+  { ...start, occurredAt: now },
+  { ...feed(hour, 80), id: 'unfinished', status: 'draft' },
+  { ...feed(hour, 80), type: 'nappy' },
+];
+assert.deepEqual(getRecentFeedTotals(recent, now), [
+  { hours: 2, amountMl: 100 }, { hours: 3, amountMl: 120 }, { hours: 4, amountMl: 150 },
+]);
+assert.deepEqual(getRecentFeedTotals(recent, now + 1).map(total => total.amountMl), [50.7, 110, 130]);
+assert.deepEqual(getRecentFeedTotals([], now).map(total => total.amountMl), [0, 0, 0]);
+const adjusted = { pouredMl: 90, topUpMl: 10, leftoverMl: 20.5 };
+const expressed = { ...feed(hour, 79.5), details: { method: 'expressed', milk: adjusted, amountMl: milkIntake(adjusted) } };
+assert.deepEqual(getRecentFeedTotals([expressed, { ...finished, status: 'draft', occurredAt: now }], now)
+  .map(total => total.amountMl), [179.5, 179.5, 179.5]);
 
 for (const [pouredMl, topUpMl, leftoverMl, total] of [[50, 10, 27, 33], [60.5, 0, 1.2, 59.3], [90, 10, 100, 0]]) {
   const milk = { pouredMl, topUpMl, leftoverMl };
@@ -65,4 +87,4 @@ assert.deepEqual(values('month'), [[100, 72], [120, 13]]);
 for (const grouping of ['meal', 'day', 'week', 'month']) {
   assert.equal(series(grouping).reduce((sum, point) => sum + (point.durationMinutes ?? 0), 0), 85);
 }
-console.log('Feed completion, milk breakdown, notes and duration groupings passed.');
+console.log('Feed completion, rolling milk totals, milk breakdown, notes and duration groupings passed.');
