@@ -62,7 +62,7 @@ function nappyBreakdown(summary: ReturnType<typeof summariseDay>, t: Translate) 
     t('{0} 濕', summary.wetNappies.length),
     t('{0} 便', summary.dirtyNappies.length),
     summary.pendingNappies.length ? t('{0} 待補', summary.pendingNappies.length) : '',
-  ].filter(Boolean).join(' | ');
+  ].filter(Boolean);
 }
 
 function formatRecentTime(record: BabyRecord | undefined, now: number, language: Language, t: Translate) {
@@ -116,7 +116,7 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const medicineName = latest.lastMedicine?.details.medicineName || t('未有紀錄');
   const medicineLabel = latest.lastMedicine?.id === 'demo-medicine-1' ? t(medicineName) : medicineName;
   const todayNappyBreakdown = nappyBreakdown(today, t);
-  const yesterdayNappyBreakdown = nappyBreakdown(yesterday, t);
+  const yesterdayNappyBreakdown = nappyBreakdown(yesterday, t).join(' | ');
   const ageDays = ageInDays(profile?.dateOfBirth);
   const sourceGuide = currentGuideFor(ageDays);
   const sourceTip = getDailyGuideTip(ageDays, now);
@@ -233,13 +233,13 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
           <section className="stat-grid" aria-label={t('今日摘要；選擇類型查看紀錄')}>
             {feedCard}
             <div className="stat-card nappy-stat-card">
-              <button type="button" className="stat-top stat-history-link" data-testid="open-records-nappy" aria-label={t('查看尿片紀錄；今日已有 {0} 塊；{1}', today.nappies.length, todayNappyBreakdown)} onClick={() => onOpenRecords({ type: 'nappy', date: null })}>
+              <button type="button" className="stat-top stat-history-link" data-testid="open-records-nappy" aria-label={t('查看尿片紀錄；今日已有 {0} 塊；{1}', today.nappies.length, todayNappyBreakdown.join(' | '))} onClick={() => onOpenRecords({ type: 'nappy', date: null })}>
                 <span className="record-icon tone-sage"><Icon name="nappy" size={19} /></span>
                 <span>{t('尿片')}</span>
               </button>
               <div className="stat-count-row">
                 <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
-                <span className="stat-detail">{todayNappyBreakdown}</span>
+                <span className="stat-detail">{todayNappyBreakdown.map(part => <span key={part}>{part}</span>)}</span>
                 <button type="button" className="primary-button stat-actions stat-log-button" onClick={onAddNappy} aria-label={t('記一筆尿片')}>{t('記一筆')}</button>
               </div>
             </div>
