@@ -163,12 +163,10 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
       </button>
       <div className="stat-count-row">
         <strong>{today.feeds.length}<small> {t('次', today.feeds.length)}</small></strong>
-        {!pendingFeed && (
-          <span className="stat-detail feed-times">
-            <span>{lastFeedLabel}</span>
-            {nextFeedLabel && <span>{nextFeedLabel}</span>}
-          </span>
-        )}
+        <span className="stat-detail feed-times">
+          <span>{lastFeedLabel}</span>
+          {nextFeedLabel && <span>{nextFeedLabel}</span>}
+        </span>
         <form noValidate className="stat-actions" onSubmit={(event) => { event.preventDefault(); void toggleFeed(); }}>
           {pendingFeed ? (
             pendingFeed.details.amountMl !== undefined && <span>{pendingFeed.details.amountMl} mL</span>
