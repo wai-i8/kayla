@@ -68,6 +68,20 @@ function noteField(type: NewRecordInput['type']): QuickOptionField {
   return `${type}Note` as QuickOptionField;
 }
 
+const noteSeparator = ' · ';
+
+export function noteParts(note: string) {
+  return note.split(noteSeparator).map(part => part.trim()).filter(Boolean);
+}
+
+export function toggleNoteOption(note: string, value: string) {
+  const parts = noteParts(note);
+  const options = noteParts(value);
+  const missing = options.filter(option => !parts.includes(option));
+  if (missing.length) return [note, ...missing].filter(part => part.trim()).join(noteSeparator);
+  return note.split(noteSeparator).filter(part => !options.includes(part.trim())).join(noteSeparator);
+}
+
 export function quickOptionEntries(input: NewRecordInput): Array<{ field: QuickOptionField; value: QuickOptionValue }> {
   if (readDraft(input)) return [];
   const entries: Array<{ field: QuickOptionField; value: QuickOptionValue }> = [];
@@ -104,7 +118,10 @@ export function quickOptionEntries(input: NewRecordInput): Array<{ field: QuickO
   if (input.type === 'weight' && typeof details.weightKg === 'number') {
     entries.push({ field: 'weightKg', value: details.weightKg });
   }
-  if (details.note?.trim()) entries.push({ field: noteField(input.type), value: details.note.trim() });
+  // Remember each phrase separately so combinations don't crowd out individual shortcuts.
+  for (const value of new Set(noteParts(details.note ?? ''))) {
+    entries.push({ field: noteField(input.type), value });
+  }
 
   return entries;
 }

@@ -868,7 +868,7 @@ button.side-brand {
 .record-form .step-control { max-width: 100%; grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem; }
 .record-form .step-control input { min-height: 42px; padding: 0 2px; }
 .record-form :is(.record-note, .record-text-field) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-.record-note textarea { resize: vertical; }
+.record-note textarea { resize: vertical; field-sizing: content; max-height: 10rem; }
 .record-date-time, .record-measurements, .record-inline-pair { display: grid; gap: 10px var(--record-column-gap); }
 .record-date-time { align-items: center; }
 .record-date-time > .field { grid-template-columns: max-content minmax(0, 1fr); }

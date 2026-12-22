@@ -23,7 +23,7 @@ import {
   hasStructuredMedicineValue,
   parseMedicineConcentration,
 } from '../lib/medicine';
-import { isMedicineQuickValue } from '../lib/quickOptions';
+import { isMedicineQuickValue, noteParts, toggleNoteOption } from '../lib/quickOptions';
 import { draftInput, formTimestamp, readDraft } from '../lib/recordDraft';
 import { isFeedStartDraft } from '../lib/records';
 import { milkIntake, storedDetails } from '../lib/feedVolume';
@@ -388,6 +388,7 @@ export function QuickAddSheet({
   };
 
   const selected = options.find((option) => option.type === activeType);
+  const selectedNotes = noteParts(note);
   const currentMedicineValue = {
     medicineConcentrationAmount: Number(medicineConcentrationAmount),
     medicineConcentrationUnit,
@@ -642,11 +643,15 @@ export function QuickAddSheet({
               label={activeType === 'note' ? t('內容') : t('備註')}
               layout="wrap"
               options={quickOptions[noteFieldByType[activeType]]}
-              selectedValue={note}
-              onSelect={(option) => setNote(String(option.value))}
+              selectedValue={selectedNotes}
+              onSelect={(option) => setNote(current => toggleNoteOption(current, String(option.value)))}
               onDelete={onDeleteQuickOption}
             >
-              <label className="field record-note"><span>{activeType === 'note' ? t('內容') : t('備註')}</span><textarea value={note} onChange={(event) => setNote(event.target.value)} rows={1} placeholder={t('記低其他觀察…')} /></label>
+              <label className="field record-note">
+                <span>{activeType === 'note' ? t('內容') : t('備註')}</span>
+                <textarea value={note} onChange={(event) => setNote(event.target.value)}
+                  rows={Math.min(4, selectedNotes.length || 1)} placeholder={t('記低其他觀察…')} />
+              </label>
             </RememberedField>
 
             {editingRecord && readDraft(editingRecord) && <p className="inline-warning">{t('已儲存草稿。核對資料後再儲存，就會更新紀錄。')}</p>}

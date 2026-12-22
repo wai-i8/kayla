@@ -10,7 +10,7 @@ const { outputFiles } = await build({
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
 const { draftInput, readDraft, quickFeedInput, finishFeedRecord, isRecordDraft, recordDisplayTime,
-  getFeedMeals, quickOptionEntries, storedDetails, readDetails, formTimestamp }
+  getFeedMeals, quickOptionEntries, noteParts, toggleNoteOption, storedDetails, readDetails, formTimestamp }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const now = Date.parse('2026-12-19T01:04:59Z');
@@ -45,4 +45,20 @@ const finished = finishFeedRecord(start, now + 600_000, 'test');
 assert.equal(readDraft(finished).pouredMl, '1002');
 assert.equal(readDraft(finished).duration, 10);
 assert.ok(isRecordDraft(finished));
-console.log('Draft round trips, display times, quick feeds and exclusion from presets and totals passed.');
+
+const phrases = ['換緊期間再屙尿', '用左屁屁膏', '少量尿'];
+const combined = phrases.reduce(toggleNoteOption, '');
+assert.deepEqual(noteParts(combined), phrases);
+assert.equal(toggleNoteOption(combined, phrases[1]), '換緊期間再屙尿 · 少量尿');
+assert.equal(toggleNoteOption(phrases[0], phrases[0]), '');
+const manual = '少量尿，待觀察\n再檢查';
+assert.equal(toggleNoteOption(toggleNoteOption(manual, phrases[2]), phrases[2]), manual);
+assert.equal(toggleNoteOption(combined, combined), '');
+for (const type of ['nappy', 'feed', 'temperature', 'sleep', 'medicine', 'weight', 'note']) {
+  const input = draftInput(type, { ...dates, note: combined }, now);
+  assert.equal(readDraft(input).note, combined);
+  assert.deepEqual(quickOptionEntries(input), []);
+  const field = type === 'note' ? 'noteContent' : type + 'Note';
+  assert.deepEqual(quickOptionEntries({ type, details: { note: combined } }), phrases.map(value => ({ field, value })));
+}
+console.log('Draft round trips, display times, quick feeds, note selection and preset checks passed.');

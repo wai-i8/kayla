@@ -2,13 +2,14 @@ import { useLanguage } from '../i18n/LanguageProvider';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import type { QuickOption, QuickOptionField, QuickOptionValue } from '../types';
 import { formatMedicineConcentration } from '../lib/medicine';
+import { noteParts } from '../lib/quickOptions';
 import { Icon } from './Icon';
 
 interface RememberedFieldProps {
   field: QuickOptionField;
   label: string;
   options?: QuickOption[];
-  selectedValue?: QuickOptionValue;
+  selectedValue?: QuickOptionValue | string[];
   suffix?: string;
   layout?: 'numbers' | 'wrap';
   children: ReactNode;
@@ -17,8 +18,9 @@ interface RememberedFieldProps {
   onDelete: (field: QuickOptionField, id: string) => Promise<void>;
 }
 
-function valuesMatch(current: QuickOptionValue | undefined, option: QuickOptionValue) {
+function valuesMatch(current: RememberedFieldProps['selectedValue'], option: QuickOptionValue) {
   if (current === undefined) return false;
+  if (Array.isArray(current)) return typeof option === 'string' && noteParts(option).every(part => current.includes(part));
   if (typeof current === 'object' || typeof option === 'object') {
     if (typeof current !== 'object' || typeof option !== 'object') return false;
     return current.medicineName.trim() === option.medicineName.trim()
@@ -52,6 +54,7 @@ export function RememberedField({
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [deleteError, setDeleteError] = useState('');
   const [announcement, setAnnouncement] = useState('');
+  const multiple = Array.isArray(selectedValue);
 
   const sortedOptions = useMemo(
     () => [...options]
@@ -68,9 +71,8 @@ export function RememberedField({
   };
 
   const choose = (option: QuickOption) => {
-    const nextLabel = optionLabel(option);
     onSelect(option);
-    setAnnouncement(t('已填入{0}：{1}', label, nextLabel));
+    if (!multiple) setAnnouncement(t('已填入{0}：{1}', label, optionLabel(option)));
   };
 
   const deleteOption = async (option: QuickOption) => {
@@ -104,7 +106,7 @@ export function RememberedField({
                     type="button"
                     className="remembered-chip"
                     key={option.id}
-                    aria-label={t('填入{0}：{1}', label, text)}
+                    aria-label={multiple ? text : t('填入{0}：{1}', label, text)}
                     aria-pressed={selected}
                     title={text}
                     onClick={() => choose(option)}
@@ -136,7 +138,7 @@ export function RememberedField({
                     <button
                       type="button"
                       className="remembered-manage-option"
-                      aria-label={t('填入{0}：{1}', label, text)}
+                      aria-label={multiple ? text : t('填入{0}：{1}', label, text)}
                       aria-pressed={valuesMatch(selectedValue, option.value)}
                       title={text}
                       onClick={() => choose(option)}
