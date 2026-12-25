@@ -6,6 +6,7 @@ import { getFeedTimes, getRecentFeedTotals } from '../lib/feedVolume';
 import { recordDisplayTime } from '../lib/records';
 import { readDraft } from '../lib/recordDraft';
 import { Icon } from '../components/Icon';
+import { StepInput } from '../components/StepInput';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
@@ -91,12 +92,8 @@ function RecordsFeedSummary({ records, now, onStartFeed, pendingFeed, onFinishFe
         {pendingFeed ? (
           <span className="records-feed-amount">{pendingFeed.details.amountMl ?? '—'} mL</span>
         ) : (
-          <label className="records-feed-amount">
-            <input aria-label={t('奶量（mL，可留空）')} type="number" min={1} max={1000} step={0.1}
-              inputMode="decimal" placeholder="—" value={feedAmount} onChange={event => setEditedAmount(event.target.value)}
-              disabled={feedStatus === 'saving'} />
-            <small aria-hidden="true">mL</small>
-          </label>
+          <StepInput type="number" label={t('奶量（mL，可留空）')} compactUnit="mL" placeholder="—"
+            min={1} max={1000} allowTenths value={feedAmount} onChange={setEditedAmount} disabled={feedStatus === 'saving'} />
         )}
         <button type="submit" className="primary-button records-feed-button" disabled={feedStatus === 'saving'}>
           {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
