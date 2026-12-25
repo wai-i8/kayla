@@ -1,7 +1,7 @@
 import type { BabyRecord } from '../types';
 import { dateInputValue } from './date';
 import { readDraft } from './recordDraft';
-import { isRecordDraft } from './records';
+import { isFeedStartDraft, isRecordDraft } from './records';
 
 type Details = BabyRecord['details'];
 
@@ -36,6 +36,16 @@ export const earliestFeedDate = '2020-01-01';
 
 export const recentFeedHours = [2, 3, 4] as const;
 const longestFeedWindow = Math.max(...recentFeedHours) * 3_600_000;
+
+export function getFeedTimes(records: BabyRecord[], now: number) {
+  let lastFeedAt: number | undefined;
+  for (const record of records) {
+    if (record.type !== 'feed' || !Number.isFinite(record.occurredAt) || record.occurredAt > now) continue;
+    if (lastFeedAt !== undefined && record.occurredAt <= lastFeedAt) continue;
+    if (!isFeedStartDraft(record) && !readDraft(record)) lastFeedAt = record.occurredAt;
+  }
+  return lastFeedAt === undefined ? undefined : { lastFeedAt, nextFeedAt: lastFeedAt + 3 * 3_600_000 };
+}
 
 export function getRecentFeedTotals(records: BabyRecord[], now: number) {
   const totals = recentFeedHours.map(hours => ({ hours, amountMl: 0 }));

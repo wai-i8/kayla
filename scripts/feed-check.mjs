@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * from './records'; export * from './feedVolume'; export * from './quickOptions';",
+    contents: "export * from './records'; export * from './feedVolume'; export * from './quickOptions'; export { draftInput } from './recordDraft';",
     resolveDir: fileURLToPath(new URL('../src/lib/', import.meta.url)),
   },
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
 const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries,
-  getFeedMeals, getRecentFeedTotals, buildFeedVolumeSeries }
+  draftInput, getFeedMeals, getFeedTimes, getRecentFeedTotals, buildFeedVolumeSeries }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const start = {
@@ -32,6 +32,15 @@ const hour = 3_600_000;
 const feed = (age, amountMl) => ({
   ...finished, occurredAt: now - age, details: { method: 'formula', amountMl },
 });
+const inProgress = { ...start, occurredAt: now };
+const formDraft = { ...draftInput('feed', { date: '2026-12-02', time: '00:25' }, now), id: 'draft' };
+const skipped = [inProgress, formDraft, feed(-1, 100), { ...feed(0, 100), type: 'nappy' }];
+assert.equal(getFeedTimes(skipped, now), undefined);
+assert.deepEqual(getFeedTimes([feed(3 * hour, 20), ...skipped, feed(hour, 63), feed(2 * hour, 101)], now),
+  { lastFeedAt: now - hour, nextFeedAt: now + 2 * hour });
+const morning = [feed(5 * 60_000, 63), feed(114 * 60_000, 101), feed(261 * 60_000, 10)];
+assert.deepEqual(getRecentFeedTotals(morning, now).map(total => total.amountMl), [164, 164, 164]);
+assert.deepEqual(getRecentFeedTotals(morning, now + 7 * 60_000).map(total => total.amountMl), [63, 164, 164]);
 const recent = [
   feed(0, 40.7), feed(2 * hour, 59.3), feed(3 * hour, 20), feed(4 * hour, 30),
   feed(4 * hour + 1, 12), feed(-1, 10), feed(hour, undefined),

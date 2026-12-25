@@ -614,6 +614,8 @@
   "過去 {0} 小時共 {1} mL": "{1} mL in the last {0} hours",
   "最近 {0}": "Last at {0}",
   "下次 {0}": "Next at {0}",
+  "下次餵奶": "Next feed",
+  "近 {0} 小時": "Last {0}h",
   "次": "{0|feed|feeds}",
   "查看尿片紀錄；今日已有 {0} 塊；{1}": "View nappy records. {0} {0|nappy|nappies} today. {1}",
   "塊": "{0|nappy|nappies}",

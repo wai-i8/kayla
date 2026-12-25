@@ -1,7 +1,8 @@
 import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import type { BabyRecord, RecordFilter, RecordType } from '../types';
-import { dateInputValue, formatLongDate, inputsToTimestamp, startOfUkDay } from '../lib/date';
+import { dateInputValue, formatLongDate, formatTime, inputsToTimestamp, startOfUkDay } from '../lib/date';
+import { getFeedTimes, getRecentFeedTotals } from '../lib/feedVolume';
 import { recordDisplayTime } from '../lib/records';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
@@ -32,9 +33,29 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
   { value: 'note', label: '備註' },
 ];
 
+function RecordsFeedSummary({ records, now }: { records: BabyRecord[]; now: number }) {
+  const { t } = useLanguage();
+  const times = getFeedTimes(records, now);
+  return (
+    <dl className="records-feed-summary">
+      <div className="records-next-feed">
+        <dt><Icon name="bottle" size={17} />{t('下次餵奶')}</dt>
+        <dd>{times ? formatTime(times.nextFeedAt) : '—'}</dd>
+      </div>
+      {getRecentFeedTotals(records, now).map(({ hours, amountMl }) => (
+        <div key={hours}>
+          <dt>{t('近 {0} 小時', hours)}</dt>
+          <dd>{amountMl} <small>mL</small></dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
-  const now = useRecordClock(records);
+  const showFeeds = filter.type === 'all' || filter.type === 'feed';
+  const now = useRecordClock(records, showFeeds);
   const [showVolume, setShowVolume] = useState(false);
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -104,6 +125,10 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
           <span role="status"><Icon name="calendar" size={17} /><span><small>{t('只顯示')}</small><strong>{activeDateLabel}</strong></span></span>
           <button type="button" onClick={() => changeFilter({ ...filter, date: null })}>{t('清除日期')}</button>
         </div>
+      )}
+
+      {showFeeds && (!filter.date || filter.date === todayDate) && (
+        <RecordsFeedSummary records={records} now={now} />
       )}
 
       {filter.type === 'feed' && (

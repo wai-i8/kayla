@@ -11,9 +11,9 @@ import { Icon } from '../components/Icon';
 import { StepInput } from '../components/StepInput';
 import { readDraft } from '../lib/recordDraft';
 import { formatMedicineAdministration } from '../lib/medicine';
-import { formatWeightKg, isFeedStartDraft, isRecordDraft, recordDisplayTime } from '../lib/records';
+import { formatWeightKg, isRecordDraft, recordDisplayTime } from '../lib/records';
 import { useRecordClock } from '../hooks/useRecordClock';
-import { getRecentFeedTotals } from '../lib/feedVolume';
+import { getFeedTimes, getRecentFeedTotals } from '../lib/feedVolume';
 import { DailyBabyReminders } from '../components/DailyBabyReminders';
 
 interface TodayPageProps {
@@ -103,9 +103,9 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
   const latest = summariseDay(records, now);
   const feedTotals = getRecentFeedTotals(latest.feeds, now);
   const feedTotalsLabel = feedTotals.map(({ hours, amountMl }) => t('過去 {0} 小時共 {1} mL', hours, amountMl)).join(' · ');
-  const lastFeed = latest.feeds.find((feed) => !isFeedStartDraft(feed) && feed.occurredAt <= now);
-  const lastFeedLabel = lastFeed ? t('最近 {0}', formatTime(lastFeed.occurredAt)) : t('未有紀錄');
-  const nextFeedLabel = lastFeed ? t('下次 {0}', formatTime(lastFeed.occurredAt + 3 * 3_600_000)) : '';
+  const feedTimes = getFeedTimes(latest.feeds, now);
+  const lastFeedLabel = feedTimes ? t('最近 {0}', formatTime(feedTimes.lastFeedAt)) : t('未有紀錄');
+  const nextFeedLabel = feedTimes ? t('下次 {0}', formatTime(feedTimes.nextFeedAt)) : '';
   const lastAmount = latest.feeds.find((feed) => feed.details.amountMl !== undefined)?.details.amountMl;
   const feedAmount = editedFeedAmount ?? String(lastAmount ?? '');
   const latestWeight = latest.lastWeight?.details.weightKg;
