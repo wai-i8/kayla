@@ -1,9 +1,10 @@
 import { useLanguage } from '../i18n/LanguageProvider';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, formatTime, inputsToTimestamp, startOfUkDay } from '../lib/date';
 import { getFeedTimes, getRecentFeedTotals } from '../lib/feedVolume';
 import { recordDisplayTime } from '../lib/records';
+import { readDraft } from '../lib/recordDraft';
 import { Icon } from '../components/Icon';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
@@ -17,6 +18,8 @@ interface RecordsPageProps {
   currentUserId: string;
   canManageAll: boolean;
   onAdd: () => void;
+  onStartFeed: (amount: string) => Promise<void>;
+  pendingFeed?: BabyRecord;
   onFinishFeed: (recordId: string) => Promise<void>;
   onEdit: (record: BabyRecord) => void;
   onDelete: (id: string) => Promise<void>;
@@ -33,26 +36,81 @@ const filters: Array<{ value: 'all' | RecordType; label: string }> = [
   { value: 'note', label: '備註' },
 ];
 
-function RecordsFeedSummary({ records, now }: { records: BabyRecord[]; now: number }) {
+function RecordsFeedSummary({ records, now, onStartFeed, pendingFeed, onFinishFeed }: {
+  records: BabyRecord[];
+  now: number;
+  onStartFeed: RecordsPageProps['onStartFeed'];
+  pendingFeed?: BabyRecord;
+  onFinishFeed: RecordsPageProps['onFinishFeed'];
+}) {
   const { t } = useLanguage();
   const times = getFeedTimes(records, now);
+  const [feedStatus, setFeedStatus] = useState<'idle' | 'saving' | 'started' | 'finished' | 'error'>('idle');
+  const [editedAmount, setEditedAmount] = useState<string | null>(null);
+  const busy = useRef(false);
+  const lastAmount = records
+    .filter(record => record.type === 'feed' && !readDraft(record) && record.details.amountMl !== undefined)
+    .sort((a, b) => recordDisplayTime(b) - recordDisplayTime(a))[0]?.details.amountMl;
+  const feedAmount = editedAmount ?? String(lastAmount ?? '');
+
+  const toggleFeed = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setFeedStatus('saving');
+    try {
+      if (pendingFeed) {
+        await onFinishFeed(pendingFeed.id);
+        setFeedStatus('finished');
+      } else {
+        await onStartFeed(feedAmount);
+        setEditedAmount(null);
+        setFeedStatus('started');
+      }
+    } catch {
+      setFeedStatus('error');
+    } finally {
+      busy.current = false;
+    }
+  };
+
   return (
-    <dl className="records-feed-summary">
-      <div className="records-next-feed">
-        <dt><Icon name="bottle" size={17} />{t('下次餵奶')}</dt>
-        <dd>{times ? formatTime(times.nextFeedAt) : '—'}</dd>
-      </div>
-      {getRecentFeedTotals(records, now).map(({ hours, amountMl }) => (
-        <div key={hours}>
-          <dt>{t('近 {0} 小時', hours)}</dt>
-          <dd>{amountMl} <small>mL</small></dd>
+    <div className="records-feed-summary">
+      <dl className="records-feed-totals">
+        <div className="records-next-feed">
+          <dt><Icon name="bottle" size={14} />{t('下次餵奶')}</dt>
+          <dd>{times ? formatTime(times.nextFeedAt) : '—'}</dd>
         </div>
-      ))}
-    </dl>
+        {getRecentFeedTotals(records, now).map(({ hours, amountMl }) => (
+          <div key={hours}>
+            <dt>{t('近 {0} 小時', hours)}</dt>
+            <dd>{amountMl} <small>mL</small></dd>
+          </div>
+        ))}
+      </dl>
+      <form noValidate className="records-feed-actions" onSubmit={event => { event.preventDefault(); void toggleFeed(); }}>
+        {pendingFeed ? (
+          <span className="records-feed-amount">{pendingFeed.details.amountMl ?? '—'} mL</span>
+        ) : (
+          <label className="records-feed-amount">
+            <input aria-label={t('奶量（mL，可留空）')} type="number" min={1} max={1000} step={0.1}
+              inputMode="decimal" placeholder="—" value={feedAmount} onChange={event => setEditedAmount(event.target.value)}
+              disabled={feedStatus === 'saving'} />
+            <small aria-hidden="true">mL</small>
+          </label>
+        )}
+        <button type="submit" className="primary-button records-feed-button" disabled={feedStatus === 'saving'}>
+          {feedStatus === 'saving' ? t('儲存中…') : pendingFeed ? t('結束餵奶') : t('開始餵奶')}
+        </button>
+      </form>
+      <span className="sr-only" role="status">
+        {feedStatus === 'started' && t('已記低餵奶開始時間')}
+        {feedStatus === 'finished' && t('已記低餵奶結束時間')}
+      </span>
+      {feedStatus === 'error' && <span className="feed-action-error" role="alert">{t('未能儲存紀錄，請檢查網絡後再試。')}</span>}
+    </div>
   );
 }
-
-export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
+export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onStartFeed, pendingFeed, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
   const showFeeds = filter.type === 'all' || filter.type === 'feed';
   const now = useRecordClock(records, showFeeds);
@@ -128,7 +186,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
       )}
 
       {showFeeds && (!filter.date || filter.date === todayDate) && (
-        <RecordsFeedSummary records={records} now={now} />
+        <RecordsFeedSummary records={records} now={now} onStartFeed={onStartFeed} pendingFeed={pendingFeed} onFinishFeed={onFinishFeed} />
       )}
 
       {filter.type === 'feed' && (

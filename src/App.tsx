@@ -166,7 +166,7 @@ export default function App() {
             ) : (
               <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
                 {view === 'today' && <TodayPage profile={data.profile} records={records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
-                {view === 'records' && <RecordsPage records={records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onFinishFeed={data.finishFeed} onEdit={openEditRecord} onDelete={deleteRecord} />}
+                {view === 'records' && <RecordsPage records={records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onEdit={openEditRecord} onDelete={deleteRecord} />}
                 {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
                 {view === 'calendar' && (
                   <CalendarPage
