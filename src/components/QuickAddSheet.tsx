@@ -161,6 +161,10 @@ export function QuickAddSheet({
 
   const selectType = (nextType: RecordType) => {
     resetDetails();
+    const now = Date.now();
+    setDate(dateInputValue(now));
+    setTime(nextType === 'sleep' ? '' : timeInputValue(now));
+    if (nextType === 'sleep') setRecordStart({ time: timeInputValue(now) });
     setType(nextType);
     setError('');
     if (nextType === 'feed') setMethod('formula');
