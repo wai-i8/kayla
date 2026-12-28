@@ -683,6 +683,30 @@ button.side-brand {
 .feed-volume-reading strong { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 .feed-volume-reading small { font-size: 11px; }
 .feed-volume-empty { display: grid; min-height: 110px; align-content: center; margin: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 13px; text-align: center; }
+
+.weight-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.weight-header > div:first-child { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.weight-header :is(strong, span) { display: flex; align-items: center; gap: 8px; }
+.weight-header strong { font-size: 16px; }
+.weight-header span { color: var(--blue); font-size: 12px; }
+.weight-header :is(strong, span)::before { content: ''; flex: none; width: 21px; border-top: 3px solid var(--peach); }
+.weight-header span::before { border-top: 2px dashed currentColor; }
+.weight-header .segmented { min-width: 116px; }
+.weight-reference :is(polyline, line) { fill: none; stroke: var(--blue); stroke-width: 1.25; opacity: .7; }
+.weight-reference text { fill: var(--blue); }
+.weight-plot .feed-volume-line { stroke: var(--peach); stroke-width: 2.75; }
+.weight-plot :is(.feed-volume-dot, .feed-volume-marker) { fill: var(--peach); }
+.weight-detail { background: var(--surface-subtle); border-radius: 14px; padding: 10px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); text-align: center; }
+.weight-reading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.weight-reading strong { display: block; margin: 2px 0; color: var(--peach); font-size: 23px; }
+.weight-reading button { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+.weight-reading button:first-child svg { transform: rotate(180deg); }
+.weight-reading button:disabled { opacity: .32; }
+.weight-quartiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 10px; font-size: 11px; }
+.weight-quartiles dd { margin: 3px 0 0; color: var(--blue); font-size: 14px; font-weight: 700; }
+.weight-card > p:not(.feed-volume-empty) { color: var(--muted); margin-bottom: 10px; font-size: 12px; line-height: 1.65; }
+.weight-card > p:not(.feed-volume-empty):last-child { margin: 10px 0 0; }
+.weight-card a { color: var(--blue); text-underline-offset: 2px; }
 .record-day { margin-bottom: 28px; }
 .day-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
 .day-heading h2 { margin: 0; font-size: 16px; }

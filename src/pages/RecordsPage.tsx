@@ -1,6 +1,6 @@
 import { useLanguage } from '../i18n/LanguageProvider';
-import { useMemo, useRef, useState } from 'react';
-import type { BabyRecord, RecordFilter, RecordType } from '../types';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { BabyProfile, BabyRecord, RecordFilter, RecordType } from '../types';
 import { dateInputValue, formatLongDate, formatTime, inputsToTimestamp, startOfUkDay } from '../lib/date';
 import { getFeedTimes, getRecentFeedTotals } from '../lib/feedVolume';
 import { recordDisplayTime } from '../lib/records';
@@ -9,10 +9,12 @@ import { Icon } from '../components/Icon';
 import { StepInput } from '../components/StepInput';
 import { RecordCard } from '../components/RecordCard';
 import { FeedVolumeChart } from '../components/FeedVolumeChart';
+import { WeightChart } from '../components/WeightChart';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { useRecordClock } from '../hooks/useRecordClock';
 
 interface RecordsPageProps {
+  profile: BabyProfile | null;
   records: BabyRecord[];
   filter: RecordFilter;
   onFilterChange: (filter: RecordFilter) => void;
@@ -107,11 +109,22 @@ function RecordsFeedSummary({ records, now, onStartFeed, pendingFeed, onFinishFe
     </div>
   );
 }
-export function RecordsPage({ records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onStartFeed, pendingFeed, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
+export function RecordsPage({ profile, records, filter, onFilterChange, currentUserId, canManageAll, onAdd, onStartFeed, pendingFeed, onFinishFeed, onEdit, onDelete }: RecordsPageProps) {
   const { language, t } = useLanguage();
   const showFeeds = filter.type === 'all' || filter.type === 'feed';
   const now = useRecordClock(records, showFeeds);
-  const [showVolume, setShowVolume] = useState(false);
+  const [showChart, setShowChart] = useState(false);
+  const filterBar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The chart button reduces the space available to the filters on phones.
+    const bar = filterBar.current;
+    const active = bar?.querySelector('button.active');
+    if (!bar || !active) return;
+    const bounds = bar.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.right > bounds.right) bar.scrollLeft += item.right - bounds.right;
+    if (item.left < bounds.left) bar.scrollLeft -= bounds.left - item.left;
+  }, [filter.type, language]);
   const [deleting, setDeleting] = useState<BabyRecord | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -143,7 +156,7 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
   const hasActiveFilter = filter.type !== 'all' || filter.date !== null;
 
   const changeFilter = (next: RecordFilter) => {
-    if (next.type !== filter.type || next.date !== filter.date) setShowVolume(false);
+    if (next.type !== filter.type || next.date !== filter.date) setShowChart(false);
     onFilterChange(next);
   };
 
@@ -164,12 +177,12 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
     <div className="page records-page">
       <header className="records-toolbar">
         <h1 className="sr-only">{t('日常紀錄')}</h1>
-        <div className="filter-scroller" role="group" aria-label={t('篩選紀錄')}>
+        <div className="filter-scroller" ref={filterBar} role="group" aria-label={t('篩選紀錄')}>
           {filters.map((item) => <button key={item.value} type="button" data-testid={`records-filter-${item.value}`} className={filter.type === item.value ? 'active' : ''} aria-pressed={filter.type === item.value} onClick={() => changeFilter({ ...filter, type: item.value })}>{t(item.label)}</button>)}
         </div>
-        {filter.type === 'feed' && (
-          <button type="button" className="secondary-button feed-volume-toggle" aria-expanded={showVolume} aria-controls="feed-volume-chart" onClick={() => setShowVolume((open) => !open)}>
-            <Icon name="bottle" size={17} />{t('奶量走勢')}
+        {(filter.type === 'feed' || filter.type === 'weight') && (
+          <button type="button" className="secondary-button feed-volume-toggle" aria-expanded={showChart} aria-controls={filter.type === 'feed' ? 'feed-volume-chart' : 'weight-chart'} onClick={() => setShowChart((open) => !open)}>
+            <Icon name={filter.type === 'feed' ? 'bottle' : 'weight'} size={17} />{filter.type === 'feed' ? t('奶量走勢') : t('體重走勢')}
           </button>
         )}
         <button className="primary-button desktop-action" onClick={onAdd}><Icon name="plus" size={18} />{t('新增紀錄')}</button>
@@ -187,8 +200,14 @@ export function RecordsPage({ records, filter, onFilterChange, currentUserId, ca
       )}
 
       {filter.type === 'feed' && (
-        <div id="feed-volume-chart" hidden={!showVolume}>
+        <div id="feed-volume-chart" hidden={!showChart}>
           <FeedVolumeChart key={filter.date ?? 'history'} records={records} initialDate={filter.date} />
+        </div>
+      )}
+
+      {filter.type === 'weight' && (
+        <div id="weight-chart" hidden={!showChart}>
+          <WeightChart key={filter.date ?? 'history'} records={records} profile={profile} until={filter.date} />
         </div>
       )}
 
