@@ -6,7 +6,7 @@ import { getBabyAge } from '../lib/babyAge';
 import { formatTime } from '../lib/date';
 import { formatWeightKg } from '../lib/records';
 import {
-  centiles, correctionDays, firstReferenceDay, lastReferenceDay, referenceWeights, weightHistory,
+  centiles, correctionDays, firstReferenceDay, lastReferenceDay, referenceWeights, weightCentile, weightHistory,
   type WeightPoint, type WeightReference,
 } from '../lib/weight';
 import { Icon } from './Icon';
@@ -54,8 +54,9 @@ function makePlot(points: WeightPoint[], sex: WeightReference, offset: number, w
   return { curves, dots, top, bottom, left, right, x, y, kgTicks, ticks, weeks, unit, curveEnd: x(endDay) };
 }
 
-function WeightPlot({ points, sex, offset }: { points: WeightPoint[]; sex: WeightReference; offset: number }) {
+function WeightPlot({ points, sex, weeks }: { points: WeightPoint[]; sex: WeightReference; weeks?: number }) {
   const { t, language } = useLanguage();
+  const offset = correctionDays(weeks);
   const chart = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(300);
   const [selected, setSelected] = useState<string | null>(null);
@@ -75,6 +76,12 @@ function WeightPlot({ points, sex, offset }: { points: WeightPoint[]; sex: Weigh
   const active = points[index];
   const marker = plot.dots[index];
   const values = referenceWeights(sex, active.day - offset);
+  const rank = weightCentile(sex, active, weeks);
+  const rankLabel = rank === null
+    ? (active.birth && weeks === undefined ? t('填寫出生週數後可對照足月出生體重') : t('呢個日齡未有適用嘅百分位資料'))
+    : rank < 0.1 ? t('低於第 0.1 百分位')
+    : rank > 99.9 ? t('高於第 99.9 百分位')
+    : t('約第 {0} 百分位', Number(rank.toFixed(1)));
   const dateLabel = new Intl.DateTimeFormat(language, { timeZone: 'UTC', dateStyle: 'medium' }).format(new Date(active.date));
 
   function selectAtPointer(event: PointerEvent<SVGSVGElement>) {
@@ -137,13 +144,14 @@ function WeightPlot({ points, sex, offset }: { points: WeightPoint[]; sex: Weigh
           <div>
             <span>{dateLabel}{active.time !== undefined && ' · ' + formatTime(active.time)}</span>
             <strong>{formatWeightKg(active.kg)} kg</strong>
-            <span>{active.time === undefined ? t('出生體重') : t('出生後 {0} 日', active.day)}</span>
+            <span className={rank === null ? 'weight-rank unavailable' : 'weight-rank'}>{rankLabel}</span>
+            <span>{active.birth ? (rank === null ? t('出生體重') : t('足月出生體重')) : t('出生後 {0} 日', active.day)}</span>
           </div>
           <button type="button" disabled={index === last} aria-label={t('下一次磅重')} onClick={() => setSelected(points[index + 1].id)}><Icon name="chevron" size={18} /></button>
         </div>
         {values && (
           <dl className="weight-quartiles">
-            {[3, 4, 5].map(i => (
+            {[1, 2, 3].map(i => (
               <div key={i}><dt>{t('第 {0} 百分位', centiles[i])}</dt><dd>{values[i].toFixed(2)} kg</dd></div>
             ))}
           </dl>
@@ -181,7 +189,7 @@ export function WeightChart({ profile, records, until }: { profile: BabyProfile 
               ))}
             </div>
           </header>
-          <WeightPlot points={points} sex={sex} offset={offset} />
+          <WeightPlot points={points} sex={sex} weeks={profile?.gestationalWeeks} />
           <p>{t('第 50 百分位係同齡 BB 嘅體重中位數，唔係目標。')}
             {' '}{offset ? t('按出生週數估算，參考線由預產期後 2 星期至矯正年齡 4 歲。') : t('參考線按足月 BB 計，由出生後 2 星期至 4 歲。')}
             {' '}<a href="https://www.rcpch.ac.uk/resources/uk-who-growth-charts-0-4-years" target="_blank" rel="noreferrer">{t('英國生長圖')}</a>
