@@ -125,9 +125,9 @@ function WeightPlot({ points, sex, weeks }: { points: WeightPoint[]; sex: Weight
               {plot.weeks ? t('{0} 週', tick) : t('{0} 個月', tick)}
             </text>
           ))}
-          {plot.curves.map(({ label, path, endY, labelY }, i) => (
-            <g key={label} className="weight-reference">
-              <polyline points={path} strokeDasharray={i % 2 === 0 ? '4 3' : undefined} />
+          {plot.curves.map(({ label, path, endY, labelY }) => (
+            <g key={label} className="weight-reference" strokeDasharray="4 3">
+              <polyline points={path} />
               <line x1={plot.curveEnd} x2={plot.curveEnd + 7} y1={endY} y2={labelY} />
               <text x={plot.curveEnd + 10} y={labelY} dominantBaseline="middle">{label}</text>
             </g>
