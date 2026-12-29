@@ -10,7 +10,7 @@ const { outputFiles } = await build({
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
 const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries,
-  draftInput, getFeedMeals, getFeedTimes, getRecentFeedTotals, buildFeedVolumeSeries }
+  draftInput, getFeedMeals, getFeedTimes, getNappyTimes, getRecentFeedTotals, buildFeedVolumeSeries }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const start = {
@@ -38,6 +38,14 @@ const skipped = [inProgress, formDraft, feed(-1, 100), { ...feed(0, 100), type: 
 assert.equal(getFeedTimes(skipped, now), undefined);
 assert.deepEqual(getFeedTimes([feed(3 * hour, 20), ...skipped, feed(hour, 63), feed(2 * hour, 101)], now),
   { lastFeedAt: now - hour, nextFeedAt: now + 2 * hour });
+const nappy = (age, nappyType = 'wet') => ({
+  id: 'test-nappy', type: 'nappy', occurredAt: now - age, createdAt: now, details: { nappyType },
+});
+const invalidNappies = [feed(0, 100), nappy(-1), nappy(NaN), { ...nappy(0), status: 'draft' }, { ...nappy(0), details: {} }];
+assert.equal(getNappyTimes([], now), undefined);
+assert.equal(getNappyTimes(invalidNappies, now), undefined);
+assert.deepEqual(getNappyTimes([nappy(5 * hour), ...invalidNappies, nappy(hour, 'both'), nappy(2 * hour, 'dirty')], now),
+  { lastNappyAt: now - hour, nextNappyAt: now + 3 * hour });
 const morning = [feed(5 * 60_000, 63), feed(114 * 60_000, 101), feed(261 * 60_000, 10)];
 assert.deepEqual(getRecentFeedTotals(morning, now).map(total => total.amountMl), [164, 164, 164]);
 assert.deepEqual(getRecentFeedTotals(morning, now + 7 * 60_000).map(total => total.amountMl), [63, 164, 164]);

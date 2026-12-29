@@ -352,7 +352,7 @@ button.side-brand {
 .feed-stat-card, .nappy-stat-card { position: relative; container-type: inline-size; }
 .nappy-stat-card { display: flex; flex-direction: column; }
 @media (width > 840px) {
-  .nappy-stat-card .stat-detail span + span::before { content: ' | '; }
+  .nappy-breakdown > span + span::before { content: ' | '; }
 }
 .stat-history-link { width: 100%; padding: 0; border: 0; background: transparent; text-align: start; }
 .stat-history-link::after { position: absolute; inset: 0; border-radius: inherit; content: ''; }
@@ -368,6 +368,9 @@ button.side-brand {
 }
 .stat-count-row { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
 .stat-count-row > strong { white-space: nowrap; }
+.stat-card .nappy-summary { display: grid; gap: 3px; min-width: 0; }
+.nappy-times { display: flex; flex-wrap: wrap; gap: 3px 10px; font-variant-numeric: tabular-nums; }
+.nappy-times > span { white-space: nowrap; }
 .stat-card .feed-times { display: flex; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stat-actions { position: relative; grid-area: 1 / 2 / 3; display: flex; align-items: center; justify-content: end; gap: 6px; font-size: 13px; }
 .stat-actions .step-field { width: 154px; }
@@ -1348,7 +1351,10 @@ button.side-brand {
   .nappy-stat-card .stat-top { justify-content: center; gap: 4px; margin-bottom: 3px; }
   .nappy-stat-card .record-icon { width: clamp(20px, 40cqi, 32px); height: clamp(20px, 40cqi, 32px); border-radius: 8px; }
   .nappy-stat-card .stat-count-row { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .nappy-stat-card .stat-detail { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 7px; white-space: nowrap; }
+  .nappy-stat-card .nappy-summary { width: 100%; text-align: center; }
+  .nappy-breakdown { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 7px; }
+  .nappy-times { display: grid; justify-items: center; gap: 1px; font-size: clamp(8px, 16cqi, 10px); }
+  .nappy-times > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .nappy-stat-card .stat-log-button { width: 100%; padding-inline: 2px; }
   @container (max-width: 85px) {
     .nappy-stat-card:lang(en) .stat-count-row small { display: none; }

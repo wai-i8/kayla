@@ -100,6 +100,16 @@ export function isRecordComplete(type: RecordType, details: RecordDetails = {}) 
   return hasText(details.note);
 }
 
+export function getNappyTimes(records: BabyRecord[], now: number) {
+  let lastNappyAt: number | undefined;
+  for (const record of records) {
+    if (record.type !== 'nappy' || !Number.isFinite(record.occurredAt) || record.occurredAt > now) continue;
+    if (lastNappyAt !== undefined && record.occurredAt <= lastNappyAt) continue;
+    if (!readDraft(record) && !isRecordDraft(record, now)) lastNappyAt = record.occurredAt;
+  }
+  return lastNappyAt === undefined ? undefined : { lastNappyAt, nextNappyAt: lastNappyAt + 4 * 3_600_000 };
+}
+
 export function recordDisplayTime(record: BabyRecord) {
   const fields = readDraft(record);
   if (fields) {
