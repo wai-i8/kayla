@@ -6,6 +6,7 @@ import { useAuth } from './hooks/useAuth';
 import { useKaylaData } from './hooks/useKaylaData';
 import { useKaylaPhotos } from './hooks/useKaylaPhotos';
 import { useOwnerRole } from './hooks/useOwnerRole';
+import { useScreenWakeLock } from './hooks/useScreenWakeLock';
 import { isFeedStartDraft } from './lib/records';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
 import type { BabyRecord, NewRecordInput, RecordFilter, RecordType, ViewKey } from './types';
@@ -27,6 +28,7 @@ export default function App() {
   const { t } = useLanguage();
   const [theme, setTheme] = useState(getTheme);
   const authState = useAuth();
+  const screenWakeLock = useScreenWakeLock(Boolean(authState.user));
   const data = useKaylaData(authState.user);
   const drafts = useDeviceDrafts(authState.user);
   const [notice, setNotice] = useState('');
@@ -184,7 +186,7 @@ export default function App() {
                 )}
                 {view === 'photos' && <PhotosPage photos={album.photos} loading={album.loading} error={album.error} onAdd={album.addPhoto} onDelete={album.deletePhoto} onUpdate={album.updatePhoto} initialFile={cameraFile} onInitialFileConsumed={consumeCameraFile} />}
                 {view === 'profile' && <BabyProfilePage profile={data.profile} onBack={() => changeView('today')} />}
-                {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} theme={theme} onThemeChange={changeTheme} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
+                {view === 'settings' && <SettingsPage user={authState.user} profile={data.profile} isDemo={authState.isDemo} canEditProfile={isOwner} theme={theme} onThemeChange={changeTheme} screenWakeLock={screenWakeLock} onSaveProfile={data.saveProfile} onLogout={authState.logout} />}
               </Suspense>
             )}
           </DraftContext.Provider>

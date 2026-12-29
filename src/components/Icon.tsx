@@ -11,6 +11,7 @@ export type IconName =
   | 'bottle'
   | 'nappy'
   | 'temperature'
+  | 'screen'
   | 'moon'
   | 'medicine'
   | 'weight'
@@ -58,6 +59,7 @@ export function Icon({ name, size = 22, ...props }: IconProps) {
     bottle: <><path d="M9 2h6M10 5h4M9 5v3l-2 3v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8l-2-3V5"/><path d="M8 13h8M8 17h5"/></>,
     nappy: <><path d="M4 6c2 1.5 3.2 3.4 3.5 5.6.4 2.7 2 4.4 4.5 4.4s4.1-1.7 4.5-4.4C16.8 9.4 18 7.5 20 6v9.5c0 3-2.4 5.5-5.5 5.5h-5C6.4 21 4 18.5 4 15.5Z"/><path d="M4 9h3M17 9h3"/></>,
     temperature: <><path d="M14 14.76V5a4 4 0 0 0-8 0v9.76a6 6 0 1 0 8 0Z"/><path d="M10 9v8"/></>,
+    screen: <><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 8v5M9.5 10.5h5"/></>,
     moon: <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/>,
     medicine: <><path d="m10.5 20.5-7-7a4.95 4.95 0 0 1 7-7l7 7a4.95 4.95 0 0 1-7 7Z"/><path d="m8.5 11.5 4-4"/></>,
     weight: <><path d="M5 8h14l2 13H3Z"/><path d="M9 8a3 3 0 0 1 6 0M12 12v3"/></>,

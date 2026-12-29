@@ -7,6 +7,7 @@ import { BabyProfileFields } from '../components/BabyProfileFields';
 import { Icon } from '../components/Icon';
 import { dateInputValue } from '../lib/date';
 import type { Theme } from '../lib/theme';
+import type { useScreenWakeLock } from '../hooks/useScreenWakeLock';
 
 interface SettingsPageProps {
   user: AuthUser;
@@ -15,6 +16,7 @@ interface SettingsPageProps {
   canEditProfile: boolean;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
+  screenWakeLock: ReturnType<typeof useScreenWakeLock>;
   onSaveProfile: (profile: BabyProfile) => Promise<void>;
   onLogout: () => Promise<void>;
 }
@@ -29,7 +31,7 @@ const emptyProfile: BabyProfile = {
   notes: '',
 };
 
-export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onThemeChange, onSaveProfile, onLogout }: SettingsPageProps) {
+export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onThemeChange, screenWakeLock, onSaveProfile, onLogout }: SettingsPageProps) {
   const { t } = useLanguage();
   const drafts = useDrafts();
   const draft = drafts.items.find(item => item.kind === 'profile');
@@ -90,6 +92,23 @@ export function SettingsPage({ user, profile, isDemo, canEditProfile, theme, onT
             <label>
               <input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => onThemeChange('light')} />{t('淺色')}</label>
           </fieldset>
+        </section>
+
+        <section className="settings-card theme-card wake-lock-card" aria-labelledby="wake-lock-heading">
+          <div className="settings-card-heading">
+            <span className="settings-icon"><Icon name="screen" /></span>
+            <div>
+              <h2 id="wake-lock-heading">{t('螢幕常亮')}</h2>
+              <p>{t('只喺 KAYLA 網站顯示時保持螢幕亮着，設定只儲存喺呢個瀏覽器。')}</p>
+              <p className="wake-lock-status" role="status" data-active={screenWakeLock.active}>
+                {!screenWakeLock.supported ? t('呢個瀏覽器唔支援螢幕常亮。') : screenWakeLock.active ? t('螢幕常亮已生效') : screenWakeLock.enabled ? t('暫未生效，可能受系統或省電設定限制。') : t('已關閉')}
+              </p>
+            </div>
+          </div>
+          <label className="wake-lock-toggle">
+            <input type="checkbox" role="switch" checked={screenWakeLock.enabled} disabled={!screenWakeLock.supported} onChange={(event) => screenWakeLock.changeEnabled(event.target.checked)} aria-label={t('保持螢幕常亮')} />
+            <span>{screenWakeLock.enabled ? t('已開啟') : t('已關閉')}</span>
+          </label>
         </section>
 
         <form noValidate className="settings-card profile-form" onSubmit={submit}>

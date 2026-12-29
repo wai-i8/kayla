@@ -718,5 +718,13 @@
   "儲存後會同步俾家庭成員；今次由 {0} 更新。": "Changes sync with your family. Updated by {0}.",
   "標記未完成：{0}": "Mark {0} as incomplete",
   "標記完成：{0}": "Mark {0} as complete",
-  "睇相": "View photo"
+  "睇相": "View photo",
+  "螢幕常亮": "Keep screen awake",
+  "只喺 KAYLA 網站顯示時保持螢幕亮着，設定只儲存喺呢個瀏覽器。": "Keeps the screen awake while KAYLA is visible. This preference is saved on this browser only.",
+  "呢個瀏覽器唔支援螢幕常亮。": "This browser does not support keeping the screen awake.",
+  "螢幕常亮已生效": "Screen wake lock is active",
+  "暫未生效，可能受系統或省電設定限制。": "Not active yet. System or battery-saving settings may be preventing it.",
+  "已關閉": "Off",
+  "保持螢幕常亮": "Keep screen awake",
+  "已開啟": "On"
 }

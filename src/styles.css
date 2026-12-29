@@ -1210,6 +1210,17 @@ button.side-brand {
 .settings-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 13px; background: var(--sage-soft); color: var(--sage-dark); }
 .theme-card { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
 .theme-card .settings-card-heading { align-items: center; margin: 0; }
+.wake-lock-card .settings-card-heading { flex: 1 1 210px; min-width: 0; }
+.wake-lock-card .wake-lock-status { margin-top: 5px; font-size: 11px; font-weight: 700; }
+.wake-lock-status[data-active='true'] { color: var(--sage-dark); }
+.wake-lock-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.wake-lock-toggle:has(input:checked) { background: var(--sage-soft); border-color: var(--sage-dark); color: var(--sage-dark); }
+.wake-lock-toggle:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.wake-lock-toggle input { appearance: none; width: 42px; height: 24px; flex: 0 0 auto; border: 1px solid var(--control-border); border-radius: 99px; background: var(--card); position: relative; cursor: inherit; margin: 0; }
+.wake-lock-toggle input::before { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; inset: 3px auto auto 3px; background: var(--muted); transition: transform .15s; }
+.wake-lock-toggle input:checked { background: var(--sage-dark); border-color: var(--sage-dark); }
+.wake-lock-toggle input:checked::before { transform: translateX(18px); background: var(--card); }
+.wake-lock-toggle input:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
 .theme-options { display: flex; min-width: 0; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .theme-options label { display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: var(--radius-sm); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 .theme-options label:has(input:checked) { border-color: var(--sage-dark); background: var(--sage-soft); color: var(--sage-dark); }
