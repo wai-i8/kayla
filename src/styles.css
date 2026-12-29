@@ -333,8 +333,8 @@ button.side-brand {
 .stat-top { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .stat-top .record-icon { width: 34px; height: 34px; border-radius: 10px; }
 .stat-action { display: grid; width: 28px; height: 28px; place-items: center; margin-left: auto; border-radius: 9px; background: var(--paper); color: var(--sage-dark); }
-:is(.stat-card, .stat-count-row) > strong { display: block; margin-bottom: 2px; font-family: 'Nunito', sans-serif; font-size: 25px; }
-:is(.stat-card, .stat-count-row) > strong small { color: var(--muted); font-size: 12px; }
+:is(.stat-card, .stat-count-row, .nappy-count-summary) > strong { display: block; margin-bottom: 2px; font-family: 'Nunito', sans-serif; font-size: 25px; }
+:is(.stat-card, .stat-count-row, .nappy-count-summary) > strong small { color: var(--muted); font-size: 12px; }
 .stat-card .stat-detail { display: block; margin: 0; color: var(--soft-muted); font-size: 10px; }
 .recent-stat-grid { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .yesterday-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -368,14 +368,18 @@ button.side-brand {
 }
 .stat-count-row { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
 .stat-count-row > strong { white-space: nowrap; }
-.stat-card .nappy-summary { display: grid; gap: 3px; min-width: 0; }
-.nappy-times { display: flex; flex-wrap: wrap; gap: 3px 10px; font-variant-numeric: tabular-nums; }
+.nappy-stat-card .stat-count-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'count action' 'times action'; }
+.nappy-count-summary { grid-area: count; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.nappy-count-summary > strong { flex: 0 0 auto; white-space: nowrap; }
+.nappy-breakdown { min-width: 0; }
+.nappy-breakdown > span { white-space: nowrap; }
+.stat-card .nappy-times { grid-area: times; display: flex; flex-wrap: wrap; gap: 3px 10px; font-variant-numeric: tabular-nums; text-align: left; }
 .nappy-times > span { white-space: nowrap; }
 .stat-card .feed-times { display: flex; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stat-actions { position: relative; grid-area: 1 / 2 / 3; display: flex; align-items: center; justify-content: end; gap: 6px; font-size: 13px; }
 .stat-actions .step-field { width: 154px; }
 .stat-log-button { flex: none; min-height: 44px; padding-inline: 7px; font-size: 11px; line-height: 1.2; text-wrap: balance; }
-.nappy-stat-card .stat-log-button { justify-content: center; padding-inline: 14px; }
+.nappy-stat-card .stat-log-button { grid-area: action; justify-content: center; padding-inline: 14px; margin-top: 0; }
 @container (max-width: 325px) {
   .stat-count-row { grid-template-columns: auto 1fr; }
   .stat-count-row > .stat-detail { text-align: right; }
@@ -1351,16 +1355,19 @@ button.side-brand {
   .nappy-stat-card .stat-top { justify-content: center; gap: 4px; margin-bottom: 3px; }
   .nappy-stat-card .record-icon { width: clamp(20px, 40cqi, 32px); height: clamp(20px, 40cqi, 32px); border-radius: 8px; }
   .nappy-stat-card .stat-count-row { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .nappy-stat-card .nappy-summary { width: 100%; text-align: center; }
-  .nappy-breakdown { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 7px; }
-  .nappy-times { display: grid; justify-items: center; gap: 1px; font-size: clamp(8px, 16cqi, 10px); }
+  .nappy-count-summary { width: 100%; align-items: center; justify-content: center; gap: clamp(3px, 6cqi, 8px); margin-block: 1px; }
+  .nappy-count-summary > strong { margin: 0; line-height: 1; }
+  .nappy-stat-card .nappy-breakdown { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 5px; line-height: 1.2; font-size: clamp(8px, 15cqi, 10px); }
+  .stat-card .nappy-times { display: grid; justify-items: center; gap: 1px; font-size: clamp(8px, 16cqi, 10px); line-height: 1.35; text-align: center; margin-block: 3px 5px; width: 100%; }
   .nappy-times > span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .nappy-stat-card .stat-log-button { width: 100%; padding-inline: 2px; }
   @container (max-width: 85px) {
-    .nappy-stat-card:lang(en) .stat-count-row small { display: none; }
+    .nappy-stat-card .nappy-count-summary small { display: none; }
+    .nappy-stat-card .nappy-breakdown { display: grid; justify-items: start; gap: 1px; }
+    .nappy-count-summary > strong { font-size: 20px; }
     .nappy-stat-card:lang(en) .stat-top { gap: 2px; }
   }
-  :is(.stat-card, .stat-count-row) > strong { font-size: 22px; }
+  :is(.stat-card, .stat-count-row, .nappy-count-summary) > strong { font-size: 22px; }
   .recent-stat-grid { gap: inherit; }
   .recent-stat-card { min-height: 100px; justify-items: center; gap: 7px; padding: 11px 6px; text-align: center; }
   .recent-stat-card > strong { font-size: 15px; }

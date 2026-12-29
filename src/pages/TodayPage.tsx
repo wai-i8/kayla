@@ -239,13 +239,13 @@ export function TodayPage({ profile, records, onAdd, onAddNappy, onStartFeed, pe
                 <span>{t('尿片')}</span>
               </button>
               <div className="stat-count-row">
-                <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
-                <span className="stat-detail nappy-summary">
-                  <span className="nappy-breakdown">{todayNappyBreakdown.map(part => <span key={part}>{part}</span>)}</span>
-                  <span className="nappy-times">
-                    <span>{lastNappyLabel}</span>
-                    {nextNappyLabel && <span>{nextNappyLabel}</span>}
-                  </span>
+                <div className="nappy-count-summary">
+                  <strong>{today.nappies.length}<small> {t('塊', today.nappies.length)}</small></strong>
+                  <span className="stat-detail nappy-breakdown">{todayNappyBreakdown.map(part => <span key={part}>{part}</span>)}</span>
+                </div>
+                <span className="stat-detail nappy-times">
+                  <span>{lastNappyLabel}</span>
+                  {nextNappyLabel && <span>{nextNappyLabel}</span>}
                 </span>
                 <button type="button" className="primary-button stat-actions stat-log-button" onClick={onAddNappy} aria-label={t('記一筆尿片')}>{t('記一筆')}</button>
               </div>
