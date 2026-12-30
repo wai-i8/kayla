@@ -49,7 +49,14 @@ assert.ok(isRecordDraft(finished));
 const phrases = ['換緊期間再屙尿', '用左屁屁膏', '少量尿'];
 const combined = phrases.reduce(toggleNoteOption, '');
 assert.deepEqual(noteParts(combined), phrases);
-assert.equal(toggleNoteOption(combined, phrases[1]), '換緊期間再屙尿 · 少量尿');
+assert.equal(combined, phrases.join(' | '));
+const legacy = phrases.join(' \u00b7 ');
+assert.deepEqual(noteParts(legacy), phrases);
+assert.deepEqual(noteParts(phrases[0] + ' \u00b7 ' + phrases[1] + ' | ' + phrases[2]), phrases);
+assert.equal(toggleNoteOption(legacy, phrases[1]), [phrases[0], phrases[2]].join(' | '));
+assert.equal(toggleNoteOption(phrases.slice(0, 2).join(' \u00b7 '), phrases[2]), combined);
+assert.equal(toggleNoteOption(combined, legacy), '');
+assert.equal(toggleNoteOption(combined, phrases[1]), '換緊期間再屙尿 | 少量尿');
 assert.equal(toggleNoteOption(phrases[0], phrases[0]), '');
 const manual = '少量尿，待觀察\n再檢查';
 assert.equal(toggleNoteOption(toggleNoteOption(manual, phrases[2]), phrases[2]), manual);
@@ -60,5 +67,6 @@ for (const type of ['nappy', 'feed', 'temperature', 'sleep', 'medicine', 'weight
   assert.deepEqual(quickOptionEntries(input), []);
   const field = type === 'note' ? 'noteContent' : type + 'Note';
   assert.deepEqual(quickOptionEntries({ type, details: { note: combined } }), phrases.map(value => ({ field, value })));
+  assert.deepEqual(quickOptionEntries({ type, details: { note: legacy } }), phrases.map(value => ({ field, value })));
 }
 console.log('Draft round trips, display times, quick feeds, note selection and preset checks passed.');

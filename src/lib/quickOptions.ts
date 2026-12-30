@@ -68,18 +68,19 @@ function noteField(type: NewRecordInput['type']): QuickOptionField {
   return `${type}Note` as QuickOptionField;
 }
 
-const noteSeparator = ' · ';
+const noteSeparator = ' | ';
+const noteSeparators = / (?:·|\|) /; // Read previous records as well.
 
 export function noteParts(note: string) {
-  return note.split(noteSeparator).map(part => part.trim()).filter(Boolean);
+  return note.split(noteSeparators).map(part => part.trim()).filter(Boolean);
 }
 
 export function toggleNoteOption(note: string, value: string) {
   const parts = noteParts(note);
   const options = noteParts(value);
   const missing = options.filter(option => !parts.includes(option));
-  if (missing.length) return [note, ...missing].filter(part => part.trim()).join(noteSeparator);
-  return note.split(noteSeparator).filter(part => !options.includes(part.trim())).join(noteSeparator);
+  if (missing.length) return [...note.split(noteSeparators), ...missing].filter(part => part.trim()).join(noteSeparator);
+  return note.split(noteSeparators).filter(part => !options.includes(part.trim())).join(noteSeparator);
 }
 
 export function quickOptionEntries(input: NewRecordInput): Array<{ field: QuickOptionField; value: QuickOptionValue }> {
