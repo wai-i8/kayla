@@ -141,6 +141,12 @@ export default function App() {
     if (draft) setNotice('已儲存草稿，可以喺「紀錄」再修改。');
   };
   const startFeed = (amount: string) => saveRecord(quickFeedInput(amount, Date.now()));
+  const finishFeed = async (recordId: string) => {
+    const nappy = await data.finishFeed(recordId);
+    // Keep the planned check as a normal shared draft, with the same
+    // device-draft fallback as other records when syncing is unavailable.
+    if (nappy) await saveRecord(nappy);
+  };
   const deleteRecord = (id: string) => localRecords.some(d => d.id === id)
     ? drafts.discard('record-' + id) : data.deleteRecord(id);
 
@@ -167,8 +173,8 @@ export default function App() {
               <div className="content-loading"><span /><p>{t('載入家庭資料…')}</p></div>
             ) : (
               <Suspense fallback={<div className="content-loading page-loading"><span /><p>{t('載入頁面…')}</p></div>}>
-                {view === 'today' && <TodayPage profile={data.profile} records={records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
-                {view === 'records' && <RecordsPage profile={data.profile} records={records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={data.finishFeed} onEdit={openEditRecord} onDelete={deleteRecord} />}
+                {view === 'today' && <TodayPage profile={data.profile} records={records} onAdd={openQuickAdd} onAddNappy={() => setQuickAdd({ initialType: 'nappy' })} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={finishFeed} onOpenRecords={openFilteredRecords} onOpenGuide={openGuide} onOpenPhotos={() => changeView('photos')} onQuickCamera={openQuickCamera} onOpenProfile={() => changeView('profile')} onOpenSettings={() => changeView('settings')} onSaveProfile={data.saveProfile} />}
+                {view === 'records' && <RecordsPage profile={data.profile} records={records} filter={recordsFilter} onFilterChange={setRecordsFilter} currentUserId={authState.user.uid} canManageAll={isOwner} onAdd={openQuickAdd} onStartFeed={startFeed} pendingFeed={pendingFeed} onFinishFeed={finishFeed} onEdit={openEditRecord} onDelete={deleteRecord} />}
                 {view === 'guide' && <GuidePageView key={guidePageKey} initialSectionId={guideFocus} onSectionOpened={clearGuideFocus} />}
                 {view === 'calendar' && (
                   <CalendarPage

@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export * from './records'; export * from './feedVolume'; export * from './quickOptions'; export { draftInput } from './recordDraft';",
+    contents: "export * from './records'; export * from './feedVolume'; export * from './quickOptions'; export { draftInput, readDraft } from './recordDraft';",
     resolveDir: fileURLToPath(new URL('../src/lib/', import.meta.url)),
   },
   bundle: true, format: 'esm', platform: 'node', write: false,
 });
 const { finishFeedRecord, isFeedStartDraft, isRecordDraft, milkIntake, readDetails, storedDetails, quickOptionEntries,
-  draftInput, getFeedMeals, getFeedTimes, getNappyTimes, getRecentFeedTotals, buildFeedVolumeSeries }
+  draftInput, readDraft, nappyDraftAfterFeed, recordDisplayTime, getFeedMeals, getFeedTimes, getNappyTimes, getRecentFeedTotals, buildFeedVolumeSeries }
   = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 
 const start = {
@@ -29,6 +29,28 @@ assert.ok(!isRecordDraft(finishFeedRecord({ ...start, details: { method: 'formul
 
 const now = Date.parse('2026-12-02T00:30Z');
 const hour = 3_600_000;
+const end = Date.parse('2026-12-02T23:50:12Z');
+const quickFinished = amountMl => finishFeedRecord({
+  ...start, occurredAt: end - 600_000, createdAt: end - 600_000,
+  details: { method: 'formula', amountMl },
+}, end, 'owner');
+for (const amount of [undefined, 0, 99, 100, NaN, Infinity, 1001]) {
+  assert.equal(nappyDraftAfterFeed(quickFinished(amount)), undefined);
+}
+for (const amount of [100.1, 101, 150]) {
+  const planned = nappyDraftAfterFeed(quickFinished(amount));
+  assert.equal(planned.type, 'nappy');
+  assert.equal(planned.status, 'draft');
+  assert.equal(planned.occurredAt, end, 'store a non-future timestamp for Firebase');
+  assert.deepEqual(readDraft(planned), { date: '2026-12-03', time: '00:05', nappyType: '', stoolColour: '', note: '' });
+  assert.equal(recordDisplayTime(planned), Date.parse('2026-12-03T00:05:00Z'));
+  assert.ok(isRecordDraft(planned, end + hour));
+  assert.equal(getNappyTimes([planned], end + hour), undefined);
+  assert.deepEqual(quickOptionEntries(planned), []);
+}
+assert.equal(nappyDraftAfterFeed(start), undefined);
+assert.equal(nappyDraftAfterFeed({ ...quickFinished(150), type: 'nappy' }), undefined);
+assert.equal(nappyDraftAfterFeed({ ...quickFinished(150), details: { method: 'breast', amountMl: 150 } }), undefined);
 const feed = (age, amountMl) => ({
   ...finished, occurredAt: now - age, details: { method: 'formula', amountMl },
 });

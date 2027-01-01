@@ -1,4 +1,4 @@
-import type { BabyRecord, RecordType } from '../types';
+import type { BabyRecord, NewRecordInput, RecordType } from '../types';
 import { canonicalMedicineConcentration, parseMedicineConcentration } from './medicine';
 import { estimatedSleepEndAt } from './sleep';
 import { dateInputValue, timeInputValue } from './date';
@@ -36,6 +36,21 @@ export function finishFeedRecord<T extends Omit<BabyRecord, 'id'>>(record: T, cl
   };
   if (isRecordComplete('feed', finished.details)) delete finished.status;
   return finished;
+}
+
+/**
+ * Plan a nappy check, not a completed nappy change, after a measured quick feed.
+ * The draft envelope preserves the future time without writing an invalid
+ * future occurredAt to Firebase. It also keeps the draft out of daily totals.
+ */
+export function nappyDraftAfterFeed(record: Pick<BabyRecord, 'type' | 'occurredAt' | 'status' | 'details'>): NewRecordInput | undefined {
+  const { amountMl, method } = record.details;
+  if (record.type !== 'feed' || record.status === 'draft' || (method !== 'formula' && method !== 'expressed')
+    || !isNumberInRange(amountMl, 0, 1000) || amountMl! <= 100 || !Number.isFinite(record.occurredAt)) return;
+  const due = record.occurredAt + 15 * 60_000;
+  return draftInput('nappy', {
+    date: dateInputValue(due), time: timeInputValue(due), nappyType: '', stoolColour: '', note: '',
+  }, record.occurredAt);
 }
 
 const weightFormatter = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 3 });

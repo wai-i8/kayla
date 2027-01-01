@@ -10,7 +10,7 @@ import {
   parseScheduleItemStates,
 } from '../lib/planner';
 import { isQuickOptionField, isQuickOptionValue, quickOptionEntries, quickOptionId } from '../lib/quickOptions';
-import { feedStartIdPrefix, finishFeedRecord, isFeedStartDraft, isRecordComplete } from '../lib/records';
+import { feedStartIdPrefix, finishFeedRecord, isFeedStartDraft, isRecordComplete, nappyDraftAfterFeed } from '../lib/records';
 import { readDetails, storedDetails } from '../lib/feedVolume';
 import type {
   AuthUser,
@@ -428,18 +428,30 @@ export function useKaylaData(user: AuthUser | null) {
       const clickedAt = Date.now();
 
       if (isDemo) {
-        setRecords((current) => current
-          .map((record) => (record.id === recordId && isFeedStartDraft(record) ? finishFeedRecord(record, clickedAt, user.uid) : record))
-          .sort((a, b) => b.occurredAt - a.occurredAt));
+        setRecords((current) => {
+          const starting = current.find(record => record.id === recordId && isFeedStartDraft(record));
+          if (!starting) return current;
+          const finished = finishFeedRecord(starting, clickedAt, user.uid);
+          const nappy = nappyDraftAfterFeed(finished);
+          const draft: BabyRecord[] = nappy ? [{
+            ...nappy, id: `demo-nappy-after-${recordId}`, createdAt: clickedAt,
+            createdBy: user.uid, createdByLabel: starting.createdByLabel,
+          }] : [];
+          return [...draft, ...current.map(record => record.id === recordId ? finished : record)]
+            .sort((a, b) => b.occurredAt - a.occurredAt);
+        });
         return;
       }
 
-      await runTransaction(ref(database, `kayla/records/${recordId}`), (stored) => {
+      const result = await runTransaction(ref(database, `kayla/records/${recordId}`), (stored) => {
         if (!stored) return null;
         const record: BabyRecord = { ...stored, id: recordId };
         if (!isFeedStartDraft(record)) return undefined;
         return finishFeedRecord(stored, clickedAt, user.uid);
       }, { applyLocally: false });
+      // Only the device that actually completed the start draft should create
+      // the follow-up; concurrent finishes and retries must not duplicate it.
+      if (result.committed && result.snapshot.exists()) return nappyDraftAfterFeed(result.snapshot.val());
     },
     [isDemo, user],
   );
